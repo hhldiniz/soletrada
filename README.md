@@ -87,9 +87,8 @@ server: the devices connect directly to each other using Godot's ENet networking
 - Joining is refused if the match already started, the room is full (10 players), the name is
   already taken, or the game versions differ (`OnlineRoom.PROTOCOL_VERSION`).
 
-Notes for exporting and testing:
+Notes for testing:
 
-- **Android** exports need the `INTERNET` permission enabled in the export preset.
 - On **desktop**, the operating system's firewall may ask to allow the game to accept connections
   when hosting.
 - To try online play with two windows on one computer, set `OnlineRoom.address_override` to
@@ -99,12 +98,52 @@ Notes for exporting and testing:
 The project targets mobile devices (portrait, 720×1280 base resolution) and uses the
 Mobile renderer.
 
+## Android export
+
+The project has an **Android** export preset (`export_presets.cfg`):
+
+| Setting | Value |
+|---------|-------|
+| Package name | `io.github.hhldiniz.soletrada` |
+| App name | Soletrada |
+| Version | code `1`; name taken from `application/config/version` |
+| Architecture | `arm64-v8a` |
+| Permissions | `INTERNET` (needed for online play) |
+| Build | Godot's prebuilt template (no Gradle build) |
+| Excluded files | `tests/*` |
+
+To export, install the Godot 4.7.2 export templates (*Editor → Manage Export Templates*) and set
+the Android SDK and Java paths in *Editor Settings → Export → Android* (JDK 17 and the Android SDK
+with platform-tools and build-tools 35.0.1). Then use *Project → Export*, or from the command line:
+
+```sh
+godot --headless --path . --export-debug "Android" build/android/soletrada-debug.apk
+```
+
+**Signing**: keystores and passwords are not stored in the repository. Debug builds use the
+editor's debug keystore. For release builds, create a keystore (keep it safe: the same key is needed
+for every update of the app) and provide it through Godot's environment variables instead of the
+preset:
+
+```sh
+export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/path/to/release.keystore
+export GODOT_ANDROID_KEYSTORE_RELEASE_USER=<key alias>
+export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=<password>
+godot --headless --path . --export-release "Android" build/android/soletrada.apk
+```
+
 ## Continuous integration
 
-The [CI workflow](.github/workflows/ci.yml) runs on every pull request and on pushes to `main`.
-It downloads the official Godot release (verifying its SHA-512 checksum), imports the project,
-runs the main scene headlessly and runs the unit tests. The job fails if Godot reports any error,
-including GDScript parse or runtime errors.
+The [CI workflow](.github/workflows/ci.yml) runs on every pull request and on pushes to `main`,
+with two jobs. Both download the official Godot release, verifying its SHA-512 checksum
+(`tools/ci/install_godot.sh`).
+
+- **Validate Godot project**: imports the project, runs the main scene headlessly and runs the
+  unit tests. It fails if Godot reports any error, including GDScript parse or runtime errors.
+- **Export Android APK**: downloads the Android export templates (checksum-verified,
+  `tools/ci/install_android_templates.sh`), exports a debug APK signed with a throwaway debug key,
+  checks its package name, `INTERNET` permission and signature, and uploads it as the
+  `soletrada-debug-apk` artifact of the run, ready to install on a phone for testing.
 
 To run the same validation locally:
 
