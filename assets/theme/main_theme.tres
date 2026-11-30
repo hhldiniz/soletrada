@@ -1,0 +1,122 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_normal"]
+content_margin_left = 32.0
+content_margin_top = 20.0
+content_margin_right = 32.0
+content_margin_bottom = 20.0
+bg_color = Color(0.168627, 0.423529, 0.690196, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 2
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
+content_margin_left = 32.0
+content_margin_top = 20.0
+content_margin_right = 32.0
+content_margin_bottom = 20.0
+bg_color = Color(0.192157, 0.509804, 0.807843, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 2
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_pressed"]
+content_margin_left = 32.0
+content_margin_top = 22.0
+content_margin_right = 32.0
+content_margin_bottom = 18.0
+bg_color = Color(0.172549, 0.321569, 0.509804, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_focus"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.976471, 0.780392, 0.309804, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider"]
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0.2)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_fill"]
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.976471, 0.780392, 0.309804, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_toggle"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="DPITexture" id="DPITexture_toggle_on"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"88\" height=\"48\" viewBox=\"0 0 88 48\"><rect width=\"88\" height=\"48\" fill=\"#f9c74f\" rx=\"24\"/><circle cx=\"64\" cy=\"24\" r=\"18\" fill=\"#fff\"/></svg>"
+
+[sub_resource type="DPITexture" id="DPITexture_toggle_off"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"88\" height=\"48\" viewBox=\"0 0 88 48\"><rect width=\"88\" height=\"48\" fill=\"#fff\" fill-opacity=\".2\" rx=\"24\"/><circle cx=\"24\" cy=\"24\" r=\"18\" fill=\"#fff\"/></svg>"
+
+[resource]
+default_font_size = 32
+Button/colors/font_color = Color(1, 1, 1, 1)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(0.85, 0.9, 1, 1)
+Button/font_sizes/font_size = 36
+Button/styles/focus = SubResource("StyleBoxFlat_button_focus")
+Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
+Button/styles/normal = SubResource("StyleBoxFlat_button_normal")
+Button/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+CheckButton/icons/checked = SubResource("DPITexture_toggle_on")
+CheckButton/icons/unchecked = SubResource("DPITexture_toggle_off")
+CheckButton/styles/hover = SubResource("StyleBoxEmpty_toggle")
+CheckButton/styles/hover_pressed = SubResource("StyleBoxEmpty_toggle")
+CheckButton/styles/normal = SubResource("StyleBoxEmpty_toggle")
+CheckButton/styles/pressed = SubResource("StyleBoxEmpty_toggle")
+CaptionLabel/base_type = &"Label"
+CaptionLabel/colors/font_color = Color(1, 1, 1, 0.5)
+CaptionLabel/font_sizes/font_size = 22
+HSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_fill")
+HSlider/styles/slider = SubResource("StyleBoxFlat_slider")
+HeaderLabel/base_type = &"Label"
+HeaderLabel/colors/font_color = Color(0.976471, 0.780392, 0.309804, 1)
+HeaderLabel/font_sizes/font_size = 56
+SubtitleLabel/base_type = &"Label"
+SubtitleLabel/colors/font_color = Color(1, 1, 1, 0.75)
+SubtitleLabel/font_sizes/font_size = 30
+TitleLabel/base_type = &"Label"
+TitleLabel/colors/font_color = Color(0.976471, 0.780392, 0.309804, 1)
+TitleLabel/colors/font_shadow_color = Color(0, 0, 0, 0.35)
+TitleLabel/constants/shadow_offset_x = 0
+TitleLabel/constants/shadow_offset_y = 6
+TitleLabel/font_sizes/font_size = 104

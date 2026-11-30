@@ -10,7 +10,7 @@ Brinque com os seus amigos com esse pequeno app de Adedonha.
 
 1. Open Godot and click **Import**.
 2. Select the `project.godot` file at the root of this repository.
-3. Press **F5** to run the main scene (`scenes/main.tscn`).
+3. Press **F5** to run the game. It starts on the main menu (`scenes/main_menu.tscn`).
 
 You can also run it from the command line:
 
@@ -24,8 +24,21 @@ godot --path .
 |------------|-------------------------------------------|
 | `scenes/`  | Scene files (`.tscn`)                     |
 | `scripts/` | GDScript sources (`.gd`)                  |
+| `scripts/autoload/` | Global singletons (e.g. `GameSettings`) |
 | `assets/`  | Art, fonts, sounds and other resources    |
+| `assets/theme/` | UI theme shared by all screens       |
 | `tools/`   | Development and CI helper scripts         |
+
+## Screens
+
+- **Main menu** (`main_menu.tscn`): *Jogar*, *Configurações* and *Sair*. The quit button is
+  hidden on Web and iOS, where apps shouldn't close themselves (see `Platform.supports_quit()`).
+  On Android, the system back button also closes the game from this screen.
+- **Settings** (`settings_menu.tscn`): master volume and, on desktop only, fullscreen. Preferences
+  are saved to `user://settings.cfg` by the `GameSettings` autoload and applied at startup.
+- **Game** (`game.tscn`): placeholder until gameplay is implemented.
+
+Esc (desktop) and the Android back button return to the main menu from the other screens.
 
 The project targets mobile devices (portrait, 720×1280 base resolution) and uses the
 Mobile renderer.

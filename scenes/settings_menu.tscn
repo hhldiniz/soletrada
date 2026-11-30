@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/settings_menu.gd" id="1_settings"]
+
+[node name="SettingsMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0862745, 0.129412, 0.243137, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 96
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 64
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="Header" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Configurações"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+
+[node name="VolumeLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "Volume"
+
+[node name="VolumeRow" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="VolumeSlider" type="HSlider" parent="Margin/Content/VolumeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 5.0
+value = 100.0
+
+[node name="VolumeValue" type="Label" parent="Margin/Content/VolumeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="FullscreenRow" type="HBoxContainer" parent="Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FullscreenLabel" type="Label" parent="Margin/Content/FullscreenRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tela cheia"
+
+[node name="FullscreenToggle" type="CheckButton" parent="Margin/Content/FullscreenRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Filler" type="Control" parent="Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BackButton" type="Button" parent="Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Voltar"
