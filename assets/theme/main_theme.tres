@@ -85,13 +85,70 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"88\" height=\"48\" 
 [sub_resource type="DPITexture" id="DPITexture_toggle_off"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"88\" height=\"48\" viewBox=\"0 0 88 48\"><rect width=\"88\" height=\"48\" fill=\"#fff\" fill-opacity=\".2\" rx=\"24\"/><circle cx=\"24\" cy=\"24\" r=\"18\" fill=\"#fff\"/></svg>"
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_disabled"]
+content_margin_left = 32.0
+content_margin_top = 20.0
+content_margin_right = 32.0
+content_margin_bottom = 20.0
+bg_color = Color(0.168627, 0.423529, 0.690196, 0.35)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_line_edit"]
+content_margin_left = 24.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 16.0
+bg_color = Color(1, 1, 1, 0.1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.15)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_line_edit_focus"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.976471, 0.780392, 0.309804, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_line_edit_invalid"]
+content_margin_left = 24.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 16.0
+bg_color = Color(0.9, 0.3, 0.3, 0.15)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.45, 0.45, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
 [resource]
 default_font_size = 32
 Button/colors/font_color = Color(1, 1, 1, 1)
 Button/colors/font_focus_color = Color(1, 1, 1, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_disabled_color = Color(1, 1, 1, 0.4)
 Button/colors/font_pressed_color = Color(0.85, 0.9, 1, 1)
 Button/font_sizes/font_size = 36
+Button/styles/disabled = SubResource("StyleBoxFlat_button_disabled")
 Button/styles/focus = SubResource("StyleBoxFlat_button_focus")
 Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
 Button/styles/normal = SubResource("StyleBoxFlat_button_normal")
@@ -108,12 +165,27 @@ CardTitleLabel/font_sizes/font_size = 48
 CaptionLabel/base_type = &"Label"
 CaptionLabel/colors/font_color = Color(1, 1, 1, 0.5)
 CaptionLabel/font_sizes/font_size = 22
+CountLabel/base_type = &"Label"
+CountLabel/colors/font_color = Color(0.976471, 0.780392, 0.309804, 1)
+CountLabel/font_sizes/font_size = 72
+ErrorLabel/base_type = &"Label"
+ErrorLabel/colors/font_color = Color(1, 0.55, 0.55, 1)
+ErrorLabel/font_sizes/font_size = 26
 HSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_fill")
 HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_fill")
 HSlider/styles/slider = SubResource("StyleBoxFlat_slider")
 HeaderLabel/base_type = &"Label"
 HeaderLabel/colors/font_color = Color(0.976471, 0.780392, 0.309804, 1)
 HeaderLabel/font_sizes/font_size = 56
+InvalidLineEdit/base_type = &"LineEdit"
+InvalidLineEdit/styles/normal = SubResource("StyleBoxFlat_line_edit_invalid")
+LineEdit/colors/caret_color = Color(0.976471, 0.780392, 0.309804, 1)
+LineEdit/colors/clear_button_color = Color(1, 1, 1, 0.6)
+LineEdit/colors/font_color = Color(1, 1, 1, 1)
+LineEdit/colors/font_placeholder_color = Color(1, 1, 1, 0.4)
+LineEdit/constants/caret_width = 3
+LineEdit/styles/focus = SubResource("StyleBoxFlat_line_edit_focus")
+LineEdit/styles/normal = SubResource("StyleBoxFlat_line_edit")
 SubtitleLabel/base_type = &"Label"
 SubtitleLabel/colors/font_color = Color(1, 1, 1, 0.75)
 SubtitleLabel/font_sizes/font_size = 30

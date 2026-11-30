@@ -7,9 +7,8 @@ extends Control
 
 
 func _ready() -> void:
-	# Both modes lead to the placeholder game screen until they are implemented.
-	_local_button.pressed.connect(_open_game)
-	_online_button.pressed.connect(_open_game)
+	_local_button.pressed.connect(_on_local_pressed)
+	_online_button.pressed.connect(_on_online_pressed)
 	_back_button.pressed.connect(_go_back)
 
 	_local_button.grab_focus()
@@ -26,7 +25,13 @@ func _notification(what: int) -> void:
 		_go_back()
 
 
-func _open_game() -> void:
+func _on_local_pressed() -> void:
+	get_tree().change_scene_to_file(Scenes.LOCAL_SETUP)
+
+
+func _on_online_pressed() -> void:
+	# Online play is not implemented yet: go straight to the placeholder.
+	GameSession.start_online()
 	get_tree().change_scene_to_file(Scenes.GAME)
 
 

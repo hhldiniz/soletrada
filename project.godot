@@ -21,6 +21,7 @@ config/quit_on_go_back=false
 [autoload]
 
 GameSettings="*res://scripts/autoload/game_settings.gd"
+GameSession="*res://scripts/autoload/game_session.gd"
 
 [display]
 

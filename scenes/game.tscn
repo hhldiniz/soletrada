@@ -47,6 +47,12 @@ text = "O modo de jogo ainda está em desenvolvimento."
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="SessionLabel" type="Label" parent="Center/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="BackButton" type="Button" parent="Center/Content"]
 unique_name_in_owner = true
 layout_mode = 2
