@@ -11,6 +11,9 @@ const DARK_TEXT_COLOR := Color(0.0862745, 0.129412, 0.243137)
 const MUTED_TEXT_COLOR := Color(1, 1, 1, 0.6)
 ## Time to see who won the last round before the final results.
 const FINAL_RESULTS_DELAY := 2.0
+## The countdown ticks during the last seconds of a turn, faster-sounding at the end.
+const TICK_SECONDS := 5
+const URGENT_TICK_SECONDS := 3
 
 @onready var _round_label: Label = %RoundLabel
 @onready var _pause_button: Button = %PauseButton
@@ -30,6 +33,8 @@ var _overlay_mode := OverlayMode.PAUSE
 ## Something that happened at the end of the previous turn, shown until the
 ## next turn starts.
 var _notice := ""
+## Last second of the countdown that ticked, so each second ticks once.
+var _last_tick_second := -1
 
 
 func _ready() -> void:
@@ -56,7 +61,8 @@ func _ready() -> void:
 	_match.round_over.connect(_on_round_over)
 	_match.match_over.connect(_on_match_over)
 	_match.turn_ready.connect(_refresh.unbind(1))
-	_match.letter_selected.connect(_refresh.unbind(1))
+	_match.letter_selected.connect(_on_letter_selected)
+	_match.answer_confirmed.connect(_on_answer_confirmed)
 
 	_wheel.letter_pressed.connect(_on_letter_pressed)
 	_wheel.center_pressed.connect(_on_center_pressed)
@@ -114,16 +120,28 @@ func _can_act() -> bool:
 
 func _on_turn_started(_player_index: int) -> void:
 	_notice = ""
+	Sounds.play(&"turn_start")
 	_refresh()
+
+
+func _on_letter_selected(_letter: String) -> void:
+	Sounds.play(&"select", 0.05)
+	_refresh()
+
+
+func _on_answer_confirmed(_player_index: int) -> void:
+	Sounds.play(&"confirm")
 
 
 func _on_letters_refilled() -> void:
 	_notice = "Todas as letras foram usadas e voltaram para o círculo."
+	Sounds.play(&"refill")
 	_refresh()
 
 
 func _on_player_eliminated(player_index: int) -> void:
 	_notice = "Tempo esgotado! %s está fora da rodada." % _match.players[player_index]
+	Sounds.play(&"time_up")
 	_refresh()
 
 
@@ -136,6 +154,7 @@ func _on_round_over(winner_index: int) -> void:
 	var title := "Rodada encerrada"
 	if winner_index >= 0:
 		title = "%s venceu a rodada!" % _match.players[winner_index]
+		Sounds.play(&"round_win")
 	_show_overlay(OverlayMode.ROUND_OVER, title, "%s\n\nPlacar\n%s" % [_notice, _scoreboard_text()])
 	_notice = ""
 	_refresh()
@@ -377,3 +396,15 @@ func _update_timer() -> void:
 	_wheel.time_label.text = str(ceili(_match.time_left))
 	_wheel.progress = _match.time_left / LocalMatch.TURN_SECONDS
 	_wheel.progress_color = WARNING_COLOR if running and _match.time_left <= WARNING_SECONDS else ACCENT_COLOR
+	_tick_countdown(running)
+
+
+func _tick_countdown(running: bool) -> void:
+	if not running:
+		_last_tick_second = -1
+		return
+	var second := ceili(_match.time_left)
+	if second == _last_tick_second or second <= 0 or second > TICK_SECONDS:
+		return
+	_last_tick_second = second
+	Sounds.play(&"tick_urgent" if second <= URGENT_TICK_SECONDS else &"tick")

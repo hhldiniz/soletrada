@@ -15,6 +15,8 @@ func _ready() -> void:
 	_fullscreen_toggle.button_pressed = GameSettings.fullscreen
 
 	_volume_slider.value_changed.connect(_on_volume_changed)
+	# Let the player hear the new volume.
+	_volume_slider.drag_ended.connect(Sounds.play.bind(&"select").unbind(1))
 	_fullscreen_toggle.toggled.connect(_on_fullscreen_toggled)
 	_back_button.pressed.connect(_go_back)
 

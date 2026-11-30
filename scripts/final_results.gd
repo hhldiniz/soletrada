@@ -30,6 +30,8 @@ func _ready() -> void:
 		_detail_label.text = "A partida foi encerrada antes da meta de %d pontos." % results.target_score
 	else:
 		_detail_label.text = "Primeira pessoa a fazer %d pontos." % results.target_score
+	if not winners.is_empty():
+		Sounds.play(&"match_win")
 	for entry in MatchResults.ranking(scores):
 		_ranking_list.add_child(_create_row(players[entry.player], entry.score, entry.position, winners.has(entry.player)))
 

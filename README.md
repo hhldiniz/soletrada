@@ -27,6 +27,7 @@ godot --path .
 | `scripts/autoload/` | Global singletons (`GameSettings`, `GameSession`) |
 | `assets/`  | Art, fonts, sounds and other resources    |
 | `assets/theme/` | UI theme shared by all screens       |
+| `assets/sounds/` | Sound effects (generated, see below) |
 | `scripts/ui/` | Reusable UI controls (e.g. `LetterWheel`) |
 | `tests/`   | Unit tests (`test_*.gd`)                  |
 | `tools/`   | Development and CI helper scripts         |
@@ -75,6 +76,34 @@ Implemented in `scripts/local_match.gd` (`LocalMatch`), independently of the UI:
 
 In local play the match can be paused at any time (*Pausar*, Esc or Android back), and it pauses
 itself when the app goes to the background. On desktop, typing a letter key picks that letter.
+
+## Sounds
+
+The sound effects in `assets/sounds/` are original, synthesized by
+`tools/sounds/generate_sounds.py` (Python standard library only, deterministic). To change a
+sound, edit its recipe in the script and run it again:
+
+```sh
+python3 tools/sounds/generate_sounds.py
+```
+
+The `Sounds` autoload (`scripts/autoload/sounds.gd`) plays them:
+
+| Sound | When |
+|-------|------|
+| `click` | Any button is pressed (automatic; buttons with the `Sounds.SILENT` metadata are skipped) |
+| `turn_start` | A turn starts |
+| `select` | A letter is picked; also when releasing the volume slider, to preview the volume |
+| `confirm` | The player confirms their word (*Pronto!*) |
+| `tick` / `tick_urgent` | Each of the last 5 seconds of a turn (urgent in the last 3) |
+| `time_up` | The time runs out and the player is out of the round |
+| `refill` | All 26 letters were used and come back |
+| `round_win` | Someone wins a round |
+| `match_win` | The final results screen opens with a winner |
+| `join` | Someone joins the online room |
+
+Online, sounds follow the match events, so every device hears the other players' turns. All sounds
+go to the Master bus, so the volume setting controls them.
 
 ## Online play
 

@@ -36,6 +36,8 @@ func _ready() -> void:
 		button.text = letter
 		button.toggle_mode = true
 		button.theme_type_variation = &"LetterButton"
+		# The match plays its own sounds for letters and the center button.
+		button.set_meta(Sounds.SILENT, true)
 		button.pressed.connect(letter_pressed.emit.bind(letter))
 		add_child(button)
 		_letter_buttons[letter] = button
@@ -43,6 +45,7 @@ func _ready() -> void:
 	center_button = Button.new()
 	center_button.name = "CenterButton"
 	center_button.theme_type_variation = &"CenterButton"
+	center_button.set_meta(Sounds.SILENT, true)
 	center_button.pressed.connect(center_pressed.emit)
 	add_child(center_button)
 

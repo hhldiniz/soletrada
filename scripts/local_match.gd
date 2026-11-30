@@ -14,6 +14,8 @@ extends RefCounted
 signal turn_ready(player_index: int)
 signal turn_started(player_index: int)
 signal letter_selected(letter: String)
+## The player said their word and confirmed it; the turn passes next.
+signal answer_confirmed(player_index: int)
 signal letters_refilled
 signal player_eliminated(player_index: int)
 signal player_left(player_index: int)
@@ -109,6 +111,7 @@ func confirm_answer() -> void:
 		return
 	_used_letters[selected_letter] = true
 	selected_letter = ""
+	answer_confirmed.emit(current_player)
 	if _used_letters.size() == ALPHABET.length():
 		_used_letters.clear()
 		letters_refilled.emit()
