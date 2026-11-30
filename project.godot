@@ -23,6 +23,7 @@ config/quit_on_go_back=false
 GameSettings="*res://scripts/autoload/game_settings.gd"
 GameSession="*res://scripts/autoload/game_session.gd"
 OnlineRoom="*res://scripts/autoload/online_room.gd"
+Sounds="*res://scripts/autoload/sounds.gd"
 
 [display]
 

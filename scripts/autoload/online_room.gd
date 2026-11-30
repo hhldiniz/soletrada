@@ -21,7 +21,7 @@ const PORT := 47321
 const MAX_PLAYERS := PlayerNames.MAX_PLAYERS
 ## Bump when the messages between devices change, so mismatched versions of
 ## the game don't try to play together.
-const PROTOCOL_VERSION := 2
+const PROTOCOL_VERSION := 3
 const CONNECT_TIMEOUT := 8.0
 ## How often the host sends the timer to the other players.
 const SYNC_INTERVAL := 0.25
@@ -147,7 +147,7 @@ func start_match() -> void:
 		_match_peer_ids.append(player.id)
 	current_match = LocalMatch.new(names, target_score)
 	# Collect what happens so the other players can replay it (see _receive_match_update).
-	for signal_name in ["turn_ready", "turn_started", "letter_selected", "player_eliminated", "player_left", "round_over"]:
+	for signal_name in ["turn_ready", "turn_started", "letter_selected", "answer_confirmed", "player_eliminated", "player_left", "round_over"]:
 		current_match.connect(signal_name, _queue_match_event_with_arg.bind(signal_name))
 	current_match.letters_refilled.connect(_queue_match_event.bind("letters_refilled"))
 	current_match.match_over.connect(_queue_match_event.bind("match_over"))

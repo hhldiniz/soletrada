@@ -14,6 +14,7 @@ extends Control
 
 ## Shown until the player list changes, e.g. why the last match ended.
 var _notice := ""
+var _player_count := 0
 
 
 func _ready() -> void:
@@ -37,6 +38,7 @@ func _ready() -> void:
 	OnlineRoom.match_started.connect(_on_match_started)
 	OnlineRoom.room_closed.connect(_on_room_closed.unbind(1))
 
+	_player_count = OnlineRoom.players.size()
 	_refresh()
 	(_start_button if OnlineRoom.is_host else _leave_button).grab_focus()
 
@@ -54,6 +56,9 @@ func _notification(what: int) -> void:
 
 func _on_players_changed() -> void:
 	_notice = ""
+	if OnlineRoom.players.size() > _player_count:
+		Sounds.play(&"join")
+	_player_count = OnlineRoom.players.size()
 	_refresh()
 
 
