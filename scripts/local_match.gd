@@ -7,12 +7,15 @@ extends RefCounted
 ## and confirms before the time runs out. Used letters stay locked until every
 ## letter has been used, then they all come back. A player who lets the time run
 ## out is out of the round; the last player left wins the round and scores a point.
+## A player who leaves the match (e.g. disconnects online) is out for good.
 
 signal turn_ready(player_index: int)
 signal turn_started(player_index: int)
 signal letter_selected(letter: String)
 signal letters_refilled
 signal player_eliminated(player_index: int)
+signal player_left(player_index: int)
+## winner_index is -1 if nobody is left (everyone else left the match).
 signal round_over(winner_index: int)
 
 enum State {
@@ -36,6 +39,7 @@ var selected_letter := ""
 
 var _used_letters := {}
 var _eliminated: Array[bool] = []
+var _left: Array[bool] = []
 
 
 func _init(player_names: Array[String]) -> void:
@@ -43,16 +47,20 @@ func _init(player_names: Array[String]) -> void:
 	players = player_names.duplicate()
 	scores.resize(players.size())
 	scores.fill(0)
+	_left.resize(players.size())
+	_left.fill(false)
 
 
-## Starts a new round with every player back in and every letter available.
-## The first player rotates each round.
+## Starts a new round with every remaining player back in and every letter
+## available. The first player rotates each round.
 func start_round() -> void:
+	assert(remaining_player_count() > 0, "Everyone left the match.")
 	round_number += 1
-	_eliminated.resize(players.size())
-	_eliminated.fill(false)
+	_eliminated = _left.duplicate()
 	_used_letters.clear()
 	current_player = (round_number - 1) % players.size()
+	while _left[current_player]:
+		current_player = (current_player + 1) % players.size()
 	_prepare_turn()
 
 
@@ -108,20 +116,81 @@ func is_eliminated(player_index: int) -> bool:
 	return _eliminated[player_index]
 
 
+func has_left(player_index: int) -> bool:
+	return _left[player_index]
+
+
+## Players still in the current round.
 func active_player_count() -> int:
 	return _eliminated.count(false)
 
 
+## Players who haven't left the match.
+func remaining_player_count() -> int:
+	return _left.count(false)
+
+
+## The player left the match for good: they are out of the current round and
+## won't take part in the next ones.
+func forfeit(player_index: int) -> void:
+	if _left[player_index]:
+		return
+	_left[player_index] = true
+	player_left.emit(player_index)
+	if state != State.ROUND_OVER and not _eliminated[player_index]:
+		_eliminate(player_index)
+
+
+## The match state, to send to other devices (see apply_snapshot).
+func to_snapshot() -> Dictionary:
+	return {
+		"players": players,
+		"scores": scores,
+		"round_number": round_number,
+		"state": state,
+		"current_player": current_player,
+		"time_left": time_left,
+		"selected_letter": selected_letter,
+		"used_letters": "".join(PackedStringArray(_used_letters.keys())),
+		"eliminated": _eliminated,
+		"left": _left,
+	}
+
+
+## Replaces the whole state with a snapshot from to_snapshot(), without
+## emitting signals.
+func apply_snapshot(snapshot: Dictionary) -> void:
+	players.assign(snapshot.players)
+	scores.assign(snapshot.scores)
+	round_number = snapshot.round_number
+	state = snapshot.state
+	current_player = snapshot.current_player
+	time_left = snapshot.time_left
+	selected_letter = snapshot.selected_letter
+	_used_letters.clear()
+	for letter in String(snapshot.used_letters):
+		_used_letters[letter] = true
+	_eliminated.assign(snapshot.eliminated)
+	_left.assign(snapshot.left)
+
+
 func _time_out() -> void:
-	selected_letter = ""
-	_eliminated[current_player] = true
 	player_eliminated.emit(current_player)
-	if active_player_count() == 1:
+	_eliminate(current_player)
+
+
+func _eliminate(player_index: int) -> void:
+	var was_current := player_index == current_player
+	if was_current:
+		selected_letter = ""
+	_eliminated[player_index] = true
+	if active_player_count() <= 1:
 		var winner := _eliminated.find(false)
-		scores[winner] += 1
+		if winner >= 0:
+			scores[winner] += 1
 		state = State.ROUND_OVER
 		round_over.emit(winner)
-	else:
+	elif was_current:
 		_pass_turn()
 
 

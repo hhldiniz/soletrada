@@ -146,3 +146,74 @@ func test_next_round_resets_and_rotates_first_player() -> void:
 	assert_eq(m.active_player_count(), 3)
 	assert_false(m.is_letter_used("A"))
 	assert_eq(m.scores, [1, 0, 0], "scores are kept")
+
+
+func test_forfeit_of_current_player_passes_turn() -> void:
+	var m := _new_match()
+	var left: Array[int] = []
+	var eliminated: Array[int] = []
+	m.player_left.connect(func(i: int) -> void: left.append(i))
+	m.player_eliminated.connect(func(i: int) -> void: eliminated.append(i))
+	m.start_turn()
+	m.select_letter("A")
+	m.forfeit(0)
+	assert_eq(left, [0])
+	assert_eq(eliminated, [], "leaving is not a time out")
+	assert_true(m.is_eliminated(0))
+	assert_eq(m.current_player, 1)
+	assert_eq(m.state, LocalMatch.State.READY)
+
+
+func test_forfeit_of_waiting_player_keeps_turn() -> void:
+	var m := _new_match()
+	m.start_turn()
+	m.forfeit(2)
+	assert_eq(m.current_player, 0)
+	assert_eq(m.state, LocalMatch.State.RUNNING)
+	m.select_letter("A")
+	m.confirm_answer()
+	assert_eq(m.current_player, 1)
+	_answer(m, "B")
+	assert_eq(m.current_player, 0, "player 2 is skipped")
+
+
+func test_forfeit_can_end_the_round() -> void:
+	var m := _new_match(2)
+	var winners: Array[int] = []
+	m.round_over.connect(func(i: int) -> void: winners.append(i))
+	m.forfeit(1)
+	assert_eq(winners, [0])
+	assert_eq(m.scores, [1, 0])
+	assert_eq(m.state, LocalMatch.State.ROUND_OVER)
+
+
+func test_players_who_left_stay_out_of_next_rounds() -> void:
+	var m := _new_match()
+	m.forfeit(1)
+	_time_out(m)  # Player 0 out, player 2 wins.
+	assert_eq(m.state, LocalMatch.State.ROUND_OVER)
+	m.start_round()
+	assert_true(m.is_eliminated(1))
+	assert_eq(m.active_player_count(), 2)
+	assert_eq(m.remaining_player_count(), 2)
+	assert_eq(m.current_player, 2, "round 2 would start with player 1, who left")
+
+
+func test_snapshot_round_trip() -> void:
+	var m := _new_match()
+	_answer(m, "Q")
+	_time_out(m)
+	m.start_turn()
+	m.select_letter("R")
+	m.advance_time(4.0)
+	var mirror := LocalMatch.new(["x", "y"] as Array[String])
+	mirror.apply_snapshot(m.to_snapshot())
+	assert_eq(mirror.players, m.players)
+	assert_eq(mirror.state, LocalMatch.State.RUNNING)
+	assert_eq(mirror.current_player, 2)
+	assert_eq(mirror.selected_letter, "R")
+	assert_true(is_equal_approx(mirror.time_left, LocalMatch.TURN_SECONDS - 4.0))
+	assert_true(mirror.is_letter_used("Q"))
+	assert_false(mirror.is_letter_used("R"))
+	assert_true(mirror.is_eliminated(1))
+	assert_eq(mirror.to_snapshot(), m.to_snapshot())

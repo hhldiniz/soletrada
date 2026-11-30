@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/local_match_screen.gd" id="1_match"]
+[ext_resource type="Script" path="res://scripts/match_screen.gd" id="1_match"]
 [ext_resource type="Script" path="res://scripts/ui/letter_wheel.gd" id="2_wheel"]
 
-[node name="LocalMatch" type="Control"]
+[node name="Match" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

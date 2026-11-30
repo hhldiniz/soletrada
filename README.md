@@ -39,17 +39,20 @@ godot --path .
 - **Settings** (`settings_menu.tscn`): master volume and, on desktop only, fullscreen. Preferences
   are saved to `user://settings.cfg` by the `GameSettings` autoload and applied at startup.
 - **Mode selection** (`mode_select.tscn`): opened by *Jogar*; the player picks **Local** (everyone
-  on the same device) or **On-line** (each player on their own device). On-line is not implemented
-  yet and opens a placeholder (`online_placeholder.tscn`).
+  on the same device) or **On-line** (each player on their own device, on the same Wi-Fi network).
 - **Local setup** (`local_setup.tscn`): opened by *Local*. Choose how many people will play
   (2 to 10) and, optionally, their names; empty names become "Jogador 1", "Jogador 2"… Names must be
   unique (ignoring case). *Começar* stores the players in the `GameSession` autoload and starts the match.
-- **Local match** (`local_match.tscn`): the 26 letters in a circle around a central button. See
-  [Local match rules](#local-match-rules).
+- **Online menu** (`online_menu.tscn`): opened by *On-line*. Type your name (remembered for next
+  time), then create a room or type a friend's room code to join it.
+- **Online lobby** (`online_lobby.tscn`): shows the room code (with a button to copy it) and the
+  players who joined. The host starts the match once there are at least two players.
+- **Match** (`match.tscn`): the 26 letters in a circle around a central button, used by both modes.
+  See [Match rules](#match-rules) and [Online play](#online-play).
 
 Esc (desktop) and the Android back button return to the previous screen; during a match they pause it.
 
-## Local match rules
+## Match rules
 
 Implemented in `scripts/local_match.gd` (`LocalMatch`), independently of the UI:
 
@@ -61,8 +64,37 @@ Implemented in `scripts/local_match.gd` (`LocalMatch`), independently of the UI:
 4. A player who lets the time run out is out of the round. The last player left wins the round and
    scores a point. The next round brings everyone back, and the first player rotates.
 
-The match can be paused at any time (*Pausar*, Esc or Android back), and it pauses itself when the app
-goes to the background. On desktop, typing a letter key picks that letter.
+In local play the match can be paused at any time (*Pausar*, Esc or Android back), and it pauses
+itself when the app goes to the background. On desktop, typing a letter key picks that letter.
+
+## Online play
+
+Online play works between devices on the **same local network** (e.g. the same Wi-Fi), with no
+server: the devices connect directly to each other using Godot's ENet networking, on UDP port
+`47321`. It is implemented in the `OnlineRoom` autoload (`scripts/autoload/online_room.gd`).
+
+- **Room code**: an 8-character code such as `K7Q2-XP9M` that holds the host's local IPv4 address
+  and a checksum, written in Crockford's base32 (no I, L, O or U). Friends connect straight to
+  that address, so no discovery on the network is needed, and typos are caught by the checksum.
+  See `scripts/room_code.gd`.
+- **Host-authoritative match**: the host runs the same rules as local play (`LocalMatch`) and
+  sends the match state to everyone after each change (and the timer 4 times a second). Other
+  players send their actions to the host, which only accepts them from the player whose turn it
+  is. The other devices show the turn as it happens but can't touch it.
+- **Leaving**: a player who leaves or disconnects is out of the match; if fewer than two players
+  remain, everyone goes back to the lobby. If the host leaves, the room closes for everyone. The
+  host can end the match from the *Sair* button; other players can leave the room from it.
+- Joining is refused if the match already started, the room is full (10 players), the name is
+  already taken, or the game versions differ (`OnlineRoom.PROTOCOL_VERSION`).
+
+Notes for exporting and testing:
+
+- **Android** exports need the `INTERNET` permission enabled in the export preset.
+- On **desktop**, the operating system's firewall may ask to allow the game to accept connections
+  when hosting.
+- To try online play with two windows on one computer, set `OnlineRoom.address_override` to
+  `"127.0.0.1"` before creating the room (e.g. temporarily in `online_room.gd`), then run the
+  project twice (*Debug → Customize Run Instances* in the editor).
 
 The project targets mobile devices (portrait, 720×1280 base resolution) and uses the
 Mobile renderer.
