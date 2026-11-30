@@ -28,22 +28,84 @@ jobs:
         id: cache-godot
         uses: actions/cache@v6
         with:
-          path: ~/godot
+          path: ~/godot/godot
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
 
       - name: Download Godot
         if: steps.cache-godot.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          zip="Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          mkdir -p ~/godot && cd ~/godot
-          curl -fsSL -o "$zip" "$base/$zip"
-          curl -fsSL -o SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
-          grep " $zip\$" SHA512-SUMS.txt | sha512sum --check -
-          unzip -q "$zip"
-          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
-          rm "$zip" SHA512-SUMS.txt
+        run: tools/ci/install_godot.sh
 
       - name: Validate project
         run: GODOT="$HOME/godot/godot" tools/ci/validate.sh
+
+  android:
+    name: Export Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v6
+        with:
+          path: ~/godot/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: tools/ci/install_godot.sh
+
+      - name: Cache Android export templates
+        id: cache-templates
+        uses: actions/cache@v6
+        with:
+          path: ~/godot/templates
+          key: godot-${{ env.GODOT_VERSION }}-android-templates
+
+      - name: Download Android export templates
+        if: steps.cache-templates.outputs.cache-hit != 'true'
+        run: tools/ci/install_android_templates.sh
+
+      - name: Install export templates
+        run: |
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest"
+          cp ~/godot/templates/* "$dest/"
+
+      # The runner image includes the Android SDK (ANDROID_HOME), which Godot
+      # uses for apksigner. A throwaway debug keystore signs the APK.
+      - name: Export debug APK
+        run: |
+          keystore="$RUNNER_TEMP/debug.keystore"
+          keytool -genkeypair -keystore "$keystore" -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          mkdir -p build/android
+          ~/godot/godot --headless --path . --import
+          ~/godot/godot --headless --path . --export-debug "Android" build/android/soletrada-debug.apk
+          test -s build/android/soletrada-debug.apk
+
+      - name: Check APK
+        run: |
+          build_tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          "$build_tools/apksigner" verify --print-certs build/android/soletrada-debug.apk | head -n 3
+          badging="$("$build_tools/aapt" dump badging build/android/soletrada-debug.apk)"
+          echo "$badging" | grep -E "^(package|uses-permission|native-code|sdkVersion|targetSdkVersion|launchable-activity)"
+          echo "$badging" | grep -q "package: name='io.github.hhldiniz.soletrada'"
+          echo "$badging" | grep -q "uses-permission: name='android.permission.INTERNET'"
+          ls -lh build/android/soletrada-debug.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: soletrada-debug-apk
+          path: build/android/soletrada-debug.apk
+          retention-days: 14
