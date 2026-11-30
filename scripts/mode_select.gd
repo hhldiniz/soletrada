@@ -7,6 +7,10 @@ extends Control
 
 
 func _ready() -> void:
+	if not Platform.supports_online():
+		_online_button.disabled = true
+		_online_button.modulate.a = 0.6
+		_online_button.get_node("Margin/Text/Description").text = "Disponível no app para Android. Na versão web, jogue no modo local."
 	_local_button.pressed.connect(_on_local_pressed)
 	_online_button.pressed.connect(_on_online_pressed)
 	_back_button.pressed.connect(_go_back)

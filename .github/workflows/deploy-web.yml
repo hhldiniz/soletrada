@@ -1,0 +1,73 @@
+name: Deploy web
+
+# Publishes the Web export to GitHub Pages on every push to main.
+# Requires Pages to be enabled with "GitHub Actions" as the source
+# (Settings → Pages → Build and deployment → Source).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; don't cancel one that is running.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  build:
+    name: Export Web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v6
+        with:
+          path: ~/godot/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: tools/ci/install_godot.sh
+
+      - name: Cache Web export templates
+        id: cache-templates
+        uses: actions/cache@v6
+        with:
+          path: ~/godot/templates
+          key: godot-${{ env.GODOT_VERSION }}-web-templates
+
+      - name: Download Web export templates
+        if: steps.cache-templates.outputs.cache-hit != 'true'
+        run: tools/ci/install_export_templates.sh web_nothreads_release.zip web_nothreads_debug.zip
+
+      - name: Export Web build
+        run: tools/ci/export_web.sh
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

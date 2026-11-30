@@ -17,12 +17,14 @@ run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 config/quit_on_go_back=false
+boot_splash/bg_color=Color(0.0862745, 0.129412, 0.243137, 1)
 
 [autoload]
 
 GameSettings="*res://scripts/autoload/game_settings.gd"
 GameSession="*res://scripts/autoload/game_session.gd"
 OnlineRoom="*res://scripts/autoload/online_room.gd"
+ScreenLayout="*res://scripts/autoload/screen_layout.gd"
 Sounds="*res://scripts/autoload/sounds.gd"
 
 [display]
@@ -40,4 +42,5 @@ theme/custom="res://assets/theme/main_theme.tres"
 [rendering]
 
 renderer/rendering_method="mobile"
+environment/defaults/default_clear_color=Color(0.0862745, 0.129412, 0.243137, 1)
 textures/vram_compression/import_etc2_astc=true
