@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/online_lobby.gd" id="1_lobby"]
+[ext_resource type="Script" path="res://scripts/ui/target_score_picker.gd" id="2_picker"]
 
 [node name="OnlineLobby" type="Control"]
 layout_mode = 3
@@ -69,6 +70,21 @@ theme_type_variation = &"CaptionLabel"
 text = "Compartilhe o código com amigos na mesma rede Wi-Fi."
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="TargetRow" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TargetLabel" type="Label" parent="Margin/Content/TargetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Pontos para vencer"
+
+[node name="TargetPicker" type="HBoxContainer" parent="Margin/Content/TargetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2_picker")
 
 [node name="PlayersHeader" type="Label" parent="Margin/Content"]
 unique_name_in_owner = true

@@ -5,6 +5,7 @@ extends Control
 @onready var _decrease_button: Button = %DecreaseButton
 @onready var _increase_button: Button = %IncreaseButton
 @onready var _name_list: VBoxContainer = %NameList
+@onready var _target_picker: TargetScorePicker = %TargetPicker
 @onready var _error_label: Label = %ErrorLabel
 @onready var _start_button: Button = %StartButton
 @onready var _back_button: Button = %BackButton
@@ -19,6 +20,7 @@ func _ready() -> void:
 	_typed_names.resize(PlayerNames.MAX_PLAYERS)
 	_typed_names.fill("")
 	_restore_previous_players()
+	_target_picker.value = GameSession.target_score
 
 	_decrease_button.pressed.connect(_change_player_count.bind(-1))
 	_increase_button.pressed.connect(_change_player_count.bind(1))
@@ -110,7 +112,7 @@ func _validate_names() -> void:
 
 
 func _on_start_pressed() -> void:
-	GameSession.start_local(_current_names())
+	GameSession.start_local(_current_names(), _target_picker.value)
 	get_tree().change_scene_to_file(Scenes.MATCH)
 
 

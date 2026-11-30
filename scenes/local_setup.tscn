@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/local_setup.gd" id="1_setup"]
+[ext_resource type="Script" path="res://scripts/ui/target_score_picker.gd" id="2_picker"]
 
 [node name="LocalSetup" type="Control"]
 layout_mode = 3
@@ -101,6 +102,20 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 16
+
+[node name="TargetRow" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TargetLabel" type="Label" parent="Margin/Content/TargetRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Pontos para vencer"
+
+[node name="TargetPicker" type="HBoxContainer" parent="Margin/Content/TargetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2_picker")
 
 [node name="ErrorLabel" type="Label" parent="Margin/Content"]
 unique_name_in_owner = true

@@ -8,6 +8,8 @@ extends RefCounted
 ## letter has been used, then they all come back. A player who lets the time run
 ## out is out of the round; the last player left wins the round and scores a point.
 ## A player who leaves the match (e.g. disconnects online) is out for good.
+## The first player to reach the target score wins the match; the match can also
+## be ended early, and then whoever has the most points wins.
 
 signal turn_ready(player_index: int)
 signal turn_started(player_index: int)
@@ -17,19 +19,29 @@ signal player_eliminated(player_index: int)
 signal player_left(player_index: int)
 ## winner_index is -1 if nobody is left (everyone else left the match).
 signal round_over(winner_index: int)
+## The match is over: someone reached the target score or it was ended early.
+## See MatchResults for the winners.
+signal match_over
 
 enum State {
 	READY, ## Waiting for the current player to start their turn.
 	RUNNING, ## The current player's timer is running.
 	ROUND_OVER, ## Only one player is left; waiting for the next round.
+	MATCH_OVER, ## The match is over; no more rounds.
 }
 
 const TURN_SECONDS := 15.0
 const ALPHABET := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+const TARGET_SCORES: Array[int] = [3, 5, 7]
+const DEFAULT_TARGET_SCORE := 3
 
 var players: Array[String] = []
 ## Rounds won by each player.
 var scores: Array[int] = []
+## Points needed to win the match.
+var target_score := DEFAULT_TARGET_SCORE
+## Whether the match was ended before anyone reached the target score.
+var ended_early := false
 var round_number := 0
 var state := State.ROUND_OVER
 var current_player := 0
@@ -42,9 +54,11 @@ var _eliminated: Array[bool] = []
 var _left: Array[bool] = []
 
 
-func _init(player_names: Array[String]) -> void:
+func _init(player_names: Array[String], points_to_win := DEFAULT_TARGET_SCORE) -> void:
 	assert(player_names.size() >= 2, "A local match needs at least two players.")
+	assert(points_to_win > 0, "The target score must be positive.")
 	players = player_names.duplicate()
+	target_score = points_to_win
 	scores.resize(players.size())
 	scores.fill(0)
 	_left.resize(players.size())
@@ -54,6 +68,8 @@ func _init(player_names: Array[String]) -> void:
 ## Starts a new round with every remaining player back in and every letter
 ## available. The first player rotates each round.
 func start_round() -> void:
+	if state == State.MATCH_OVER:
+		return
 	assert(remaining_player_count() > 0, "Everyone left the match.")
 	round_number += 1
 	_eliminated = _left.duplicate()
@@ -130,6 +146,16 @@ func remaining_player_count() -> int:
 	return _left.count(false)
 
 
+## Ends the match before anyone reaches the target score.
+func end_match() -> void:
+	if state == State.MATCH_OVER:
+		return
+	ended_early = true
+	selected_letter = ""
+	state = State.MATCH_OVER
+	match_over.emit()
+
+
 ## The player left the match for good: they are out of the current round and
 ## won't take part in the next ones.
 func forfeit(player_index: int) -> void:
@@ -137,7 +163,7 @@ func forfeit(player_index: int) -> void:
 		return
 	_left[player_index] = true
 	player_left.emit(player_index)
-	if state != State.ROUND_OVER and not _eliminated[player_index]:
+	if (state == State.READY or state == State.RUNNING) and not _eliminated[player_index]:
 		_eliminate(player_index)
 
 
@@ -146,6 +172,8 @@ func to_snapshot() -> Dictionary:
 	return {
 		"players": players,
 		"scores": scores,
+		"target_score": target_score,
+		"ended_early": ended_early,
 		"round_number": round_number,
 		"state": state,
 		"current_player": current_player,
@@ -162,6 +190,8 @@ func to_snapshot() -> Dictionary:
 func apply_snapshot(snapshot: Dictionary) -> void:
 	players.assign(snapshot.players)
 	scores.assign(snapshot.scores)
+	target_score = snapshot.target_score
+	ended_early = snapshot.ended_early
 	round_number = snapshot.round_number
 	state = snapshot.state
 	current_player = snapshot.current_player
@@ -190,6 +220,9 @@ func _eliminate(player_index: int) -> void:
 			scores[winner] += 1
 		state = State.ROUND_OVER
 		round_over.emit(winner)
+		if winner >= 0 and scores[winner] >= target_score:
+			state = State.MATCH_OVER
+			match_over.emit()
 	elif was_current:
 		_pass_turn()
 

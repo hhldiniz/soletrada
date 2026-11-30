@@ -9,6 +9,8 @@ const ACCENT_COLOR := Color(0.976471, 0.780392, 0.309804)
 const WARNING_COLOR := Color(1, 0.45, 0.45)
 const DARK_TEXT_COLOR := Color(0.0862745, 0.129412, 0.243137)
 const MUTED_TEXT_COLOR := Color(1, 1, 1, 0.6)
+## Time to see who won the last round before the final results.
+const FINAL_RESULTS_DELAY := 2.0
 
 @onready var _round_label: Label = %RoundLabel
 @onready var _pause_button: Button = %PauseButton
@@ -38,7 +40,6 @@ func _ready() -> void:
 			return
 		_match = OnlineRoom.current_match
 		OnlineRoom.state_changed.connect(_refresh)
-		OnlineRoom.match_ended.connect(_on_match_ended.unbind(1))
 		OnlineRoom.room_closed.connect(_on_room_closed.unbind(1))
 		_pause_button.text = "Sair"
 	else:
@@ -46,13 +47,14 @@ func _ready() -> void:
 		if players.size() < PlayerNames.MIN_PLAYERS:
 			# Opened directly (e.g. from the editor): play with default names.
 			players = PlayerNames.resolve(["", ""] as Array[String])
-		_match = LocalMatch.new(players)
+		_match = LocalMatch.new(players, GameSession.target_score)
 
 	_match.turn_started.connect(_on_turn_started)
 	_match.letters_refilled.connect(_on_letters_refilled)
 	_match.player_eliminated.connect(_on_player_eliminated)
 	_match.player_left.connect(_on_player_left)
 	_match.round_over.connect(_on_round_over)
+	_match.match_over.connect(_on_match_over)
 	_match.turn_ready.connect(_refresh.unbind(1))
 	_match.letter_selected.connect(_refresh.unbind(1))
 
@@ -139,8 +141,20 @@ func _on_round_over(winner_index: int) -> void:
 	_refresh()
 
 
-func _on_match_ended() -> void:
-	get_tree().change_scene_to_file(Scenes.ONLINE_LOBBY)
+func _on_match_over() -> void:
+	GameSession.save_results(_match)
+	if _overlay.visible and _overlay_mode == OverlayMode.ROUND_OVER:
+		_overlay_title.text = "%s venceu a partida!" % _overlay_title.text.trim_suffix(" venceu a rodada!")
+	_refresh()
+	if _match.ended_early:
+		_show_final_results.call_deferred()
+	else:
+		get_tree().create_timer(FINAL_RESULTS_DELAY).timeout.connect(_show_final_results)
+
+
+func _show_final_results() -> void:
+	if is_inside_tree():
+		get_tree().change_scene_to_file(Scenes.FINAL_RESULTS)
 
 
 func _on_room_closed() -> void:
@@ -187,10 +201,12 @@ func _on_back_requested() -> void:
 func _open_pause() -> void:
 	if _overlay.visible:
 		return
+	if _match.state == LocalMatch.State.MATCH_OVER:
+		return
 	if not _online:
 		_show_overlay(OverlayMode.PAUSE, "Partida pausada", "O tempo está parado.")
 	elif OnlineRoom.is_host:
-		_show_overlay(OverlayMode.PAUSE, "Encerrar a partida?", "A partida termina para todos, e vocês voltam para a sala.")
+		_show_overlay(OverlayMode.PAUSE, "Encerrar a partida?", "A partida termina para todos, e vence quem tiver mais pontos.")
 	else:
 		_show_overlay(OverlayMode.PAUSE, "Sair da sala?", "A partida continua para os outros jogadores.")
 
@@ -208,9 +224,9 @@ func _on_overlay_primary_pressed() -> void:
 
 func _on_overlay_secondary_pressed() -> void:
 	if not _online:
-		get_tree().change_scene_to_file(Scenes.LOCAL_SETUP)
+		_match.end_match()
 	elif OnlineRoom.is_host:
-		OnlineRoom.end_match("O anfitrião encerrou a partida.")
+		OnlineRoom.end_match_early()
 	else:
 		OnlineRoom.leave_room()
 		get_tree().change_scene_to_file(Scenes.ONLINE_MENU)
@@ -224,7 +240,10 @@ func _show_overlay(mode: OverlayMode, title: String, body: String) -> void:
 	_overlay_body.text = body.strip_edges()
 	_overlay.show()
 	_refresh_overlay_buttons()
-	(_overlay_primary if not _overlay_primary.disabled else _overlay_secondary).grab_focus()
+	if _overlay_primary.visible and not _overlay_primary.disabled:
+		_overlay_primary.grab_focus()
+	elif _overlay_secondary.visible:
+		_overlay_secondary.grab_focus()
 
 
 func _close_overlay() -> void:
@@ -234,15 +253,16 @@ func _close_overlay() -> void:
 
 
 func _refresh_overlay_buttons() -> void:
+	var match_over := _match.state == LocalMatch.State.MATCH_OVER
+	_overlay_primary.visible = not match_over
+	_overlay_secondary.visible = not match_over
 	var waiting_for_host := _overlay_mode == OverlayMode.ROUND_OVER and _online and not OnlineRoom.is_host
 	_overlay_primary.disabled = waiting_for_host
 	if _overlay_mode == OverlayMode.PAUSE:
 		_overlay_primary.text = "Continuar"
 	else:
 		_overlay_primary.text = "Esperando o anfitrião…" if waiting_for_host else "Próxima rodada"
-	if not _online:
-		_overlay_secondary.text = "Sair da partida"
-	elif OnlineRoom.is_host:
+	if not _online or OnlineRoom.is_host:
 		_overlay_secondary.text = "Encerrar partida"
 	else:
 		_overlay_secondary.text = "Sair da sala"
@@ -262,9 +282,13 @@ func _refresh() -> void:
 	if _match == null:
 		return
 	# Online, the next round starts on the host: close its round-over panel here too.
-	if _overlay.visible and _overlay_mode == OverlayMode.ROUND_OVER and _match.state != LocalMatch.State.ROUND_OVER:
+	var between_rounds := _match.state == LocalMatch.State.ROUND_OVER or _match.state == LocalMatch.State.MATCH_OVER
+	if _overlay.visible and _overlay_mode == OverlayMode.ROUND_OVER and not between_rounds:
 		_close_overlay()
-	_round_label.text = "Rodada %d" % _match.round_number
+	_round_label.text = "Rodada %d · meta: %d pontos" % [_match.round_number, _match.target_score]
+	_pause_button.disabled = _match.state == LocalMatch.State.MATCH_OVER
+	if _overlay.visible:
+		_refresh_overlay_buttons()
 	_refresh_texts()
 	_refresh_players()
 	_refresh_wheel()
@@ -288,6 +312,8 @@ func _refresh_texts() -> void:
 				hint = "%s escolheu a letra %s." % [player, _match.selected_letter]
 		LocalMatch.State.ROUND_OVER:
 			_turn_label.text = "Fim da rodada"
+		LocalMatch.State.MATCH_OVER:
+			_turn_label.text = "Fim de jogo"
 	var lines := PackedStringArray()
 	for line in [_notice, hint]:
 		if not line.is_empty():
@@ -307,7 +333,7 @@ func _refresh_players() -> void:
 			chip.text += " (você)"
 		if _match.is_eliminated(i):
 			chip.theme_type_variation = &"PlayerChipOut"
-		elif i == _match.current_player and _match.state != LocalMatch.State.ROUND_OVER:
+		elif i == _match.current_player and (_match.state == LocalMatch.State.READY or _match.state == LocalMatch.State.RUNNING):
 			chip.theme_type_variation = &"PlayerChipCurrent"
 		else:
 			chip.theme_type_variation = &"PlayerChip"
@@ -338,7 +364,7 @@ func _refresh_wheel() -> void:
 				_wheel.action_label.text = "Aguarde"
 			else:
 				_wheel.action_label.text = "Pronto!" if _match.can_confirm() else "Escolha uma letra"
-		LocalMatch.State.ROUND_OVER:
+		LocalMatch.State.ROUND_OVER, LocalMatch.State.MATCH_OVER:
 			center.disabled = true
 			_wheel.action_label.text = ""
 	var text_color := MUTED_TEXT_COLOR if center.disabled else DARK_TEXT_COLOR

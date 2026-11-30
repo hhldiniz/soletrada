@@ -42,13 +42,19 @@ godot --path .
   on the same device) or **On-line** (each player on their own device, on the same Wi-Fi network).
 - **Local setup** (`local_setup.tscn`): opened by *Local*. Choose how many people will play
   (2 to 10) and, optionally, their names; empty names become "Jogador 1", "Jogador 2"… Names must be
-  unique (ignoring case). *Começar* stores the players in the `GameSession` autoload and starts the match.
+  unique (ignoring case). Also choose the points needed to win (3, 5 or 7). *Começar* stores the
+  players in the `GameSession` autoload and starts the match.
 - **Online menu** (`online_menu.tscn`): opened by *On-line*. Type your name (remembered for next
   time), then create a room or type a friend's room code to join it.
 - **Online lobby** (`online_lobby.tscn`): shows the room code (with a button to copy it) and the
-  players who joined. The host starts the match once there are at least two players.
+  players who joined. The host chooses the points needed to win and starts the match once there
+  are at least two players.
 - **Match** (`match.tscn`): the 26 letters in a circle around a central button, used by both modes.
   See [Match rules](#match-rules) and [Online play](#online-play).
+- **Final results** (`final_results.tscn`): shown when the match ends. Shows the winner (or a tie),
+  why the match ended, and the ranking with everyone's points (tied players share a position).
+  Locally, *Jogar de novo* starts a new match with the same players; online, *Voltar à sala* returns
+  to the lobby.
 
 Esc (desktop) and the Android back button return to the previous screen; during a match they pause it.
 
@@ -63,6 +69,9 @@ Implemented in `scripts/local_match.gd` (`LocalMatch`), independently of the UI:
    When all 26 letters have been used, they all come back.
 4. A player who lets the time run out is out of the round. The last player left wins the round and
    scores a point. The next round brings everyone back, and the first player rotates.
+5. The first player to reach the target score (3, 5 or 7 points) wins the match. The match can also
+   be ended early (*Encerrar partida*); then whoever has the most points wins, and ties are possible.
+   The standings are computed by `MatchResults` (`scripts/match_results.gd`).
 
 In local play the match can be paused at any time (*Pausar*, Esc or Android back), and it pauses
 itself when the app goes to the background. On desktop, typing a letter key picks that letter.
@@ -82,8 +91,9 @@ server: the devices connect directly to each other using Godot's ENet networking
   players send their actions to the host, which only accepts them from the player whose turn it
   is. The other devices show the turn as it happens but can't touch it.
 - **Leaving**: a player who leaves or disconnects is out of the match; if fewer than two players
-  remain, everyone goes back to the lobby. If the host leaves, the room closes for everyone. The
-  host can end the match from the *Sair* button; other players can leave the room from it.
+  remain, the match ends early and everyone sees the final results. If the host leaves, the room
+  closes for everyone. The host can end the match early from the *Sair* button; other players can
+  leave the room from it.
 - Joining is refused if the match already started, the room is full (10 players), the name is
   already taken, or the game versions differ (`OnlineRoom.PROTOCOL_VERSION`).
 
