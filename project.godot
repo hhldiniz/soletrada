@@ -13,9 +13,14 @@ config_version=5
 config/name="Soletrada"
 config/description="Play Adedonha (Scattergories) with your friends."
 config/version="0.1.0"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
+config/quit_on_go_back=false
+
+[autoload]
+
+GameSettings="*res://scripts/autoload/game_settings.gd"
 
 [display]
 
@@ -24,6 +29,10 @@ window/size/viewport_height=1280
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
+
+[gui]
+
+theme/custom="res://assets/theme/main_theme.tres"
 
 [rendering]
 
