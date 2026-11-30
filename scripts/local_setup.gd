@@ -111,7 +111,7 @@ func _validate_names() -> void:
 
 func _on_start_pressed() -> void:
 	GameSession.start_local(_current_names())
-	get_tree().change_scene_to_file(Scenes.GAME)
+	get_tree().change_scene_to_file(Scenes.LOCAL_MATCH)
 
 
 func _go_back() -> void:

@@ -1,15 +1,15 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
+[ext_resource type="Script" path="res://scripts/online_placeholder.gd" id="1_online"]
 
-[node name="Game" type="Control"]
+[node name="OnlinePlaceholder" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_game")
+script = ExtResource("1_online")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -43,13 +43,7 @@ horizontal_alignment = 1
 [node name="Message" type="Label" parent="Center/Content"]
 layout_mode = 2
 theme_type_variation = &"SubtitleLabel"
-text = "O modo de jogo ainda está em desenvolvimento."
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="SessionLabel" type="Label" parent="Center/Content"]
-unique_name_in_owner = true
-layout_mode = 2
+text = "O modo on-line ainda está em desenvolvimento."
 horizontal_alignment = 1
 autowrap_mode = 3
 

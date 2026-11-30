@@ -32,7 +32,7 @@ func _on_local_pressed() -> void:
 func _on_online_pressed() -> void:
 	# Online play is not implemented yet: go straight to the placeholder.
 	GameSession.start_online()
-	get_tree().change_scene_to_file(Scenes.GAME)
+	get_tree().change_scene_to_file(Scenes.ONLINE_PLACEHOLDER)
 
 
 func _go_back() -> void:
