@@ -25,7 +25,7 @@ func _notification(what: int) -> void:
 
 
 func _on_play_pressed() -> void:
-	get_tree().change_scene_to_file(Scenes.GAME)
+	get_tree().change_scene_to_file(Scenes.MODE_SELECT)
 
 
 func _on_settings_pressed() -> void:
