@@ -98,7 +98,7 @@ jobs:
         run: |
           build_tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           "$build_tools/apksigner" verify --print-certs build/android/soletrada-debug.apk | head -n 3
-          badging="$("$build_tools/aapt" dump badging build/android/soletrada-debug.apk)"
+          badging="$("$build_tools/aapt2" dump badging build/android/soletrada-debug.apk)"
           echo "$badging" | grep -E "^(package|uses-permission|native-code|sdkVersion|targetSdkVersion|launchable-activity)"
           echo "$badging" | grep -q "package: name='io.github.hhldiniz.soletrada'"
           echo "$badging" | grep -q "uses-permission: name='android.permission.INTERNET'"
