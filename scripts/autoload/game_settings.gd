@@ -12,6 +12,9 @@ var master_volume: float = 1.0:
 		master_volume = clampf(value, 0.0, 1.0)
 		_apply_volume()
 
+## Name last used to play online, to fill it in next time.
+var player_name := ""
+
 ## Fullscreen window mode. Only applied on desktop platforms.
 var fullscreen: bool = false:
 	set(value):
@@ -29,6 +32,7 @@ func load_settings() -> void:
 	if config.load(SETTINGS_PATH) == OK:
 		master_volume = config.get_value("audio", "master_volume", master_volume)
 		fullscreen = config.get_value("display", "fullscreen", fullscreen)
+		player_name = config.get_value("player", "name", player_name)
 	else:
 		_apply_volume()
 		_apply_fullscreen()
@@ -38,6 +42,7 @@ func save_settings() -> void:
 	var config := ConfigFile.new()
 	config.set_value("audio", "master_volume", master_volume)
 	config.set_value("display", "fullscreen", fullscreen)
+	config.set_value("player", "name", player_name)
 	var error := config.save(SETTINGS_PATH)
 	if error != OK:
 		push_warning("Could not save settings: %s" % error_string(error))
