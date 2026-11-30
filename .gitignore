@@ -1,0 +1,24 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Exports
+/build/
+/export/
+*.apk
+*.aab
+*.ipa
+*.exe
+*.pck
+*.x86_64
+
+# Mono-specific ignores
+.mono/
+data_*/
+mono_crash.*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
