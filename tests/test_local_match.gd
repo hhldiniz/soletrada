@@ -217,3 +217,59 @@ func test_snapshot_round_trip() -> void:
 	assert_false(mirror.is_letter_used("R"))
 	assert_true(mirror.is_eliminated(1))
 	assert_eq(mirror.to_snapshot(), m.to_snapshot())
+
+
+func test_reaching_target_score_ends_the_match() -> void:
+	var m := LocalMatch.new(["A", "B"] as Array[String], 2)
+	var over := [0]
+	m.match_over.connect(func() -> void: over[0] += 1)
+	m.start_round()
+	_time_out(m)  # A out, B wins round 1.
+	assert_eq(m.state, LocalMatch.State.ROUND_OVER)
+	assert_eq(over[0], 0)
+	m.start_round()  # B starts round 2.
+	_time_out(m)  # B out, A wins: 1-1.
+	m.start_round()  # A starts round 3.
+	_answer(m, "A")
+	_time_out(m)  # B out, A wins: 2-1.
+	assert_eq(m.scores, [2, 1])
+	assert_eq(m.state, LocalMatch.State.MATCH_OVER)
+	assert_eq(over[0], 1)
+	assert_false(m.ended_early)
+	m.start_round()
+	assert_eq(m.round_number, 3, "no rounds after the match is over")
+
+
+func test_end_match_early() -> void:
+	var m := _new_match()
+	var over := [0]
+	m.match_over.connect(func() -> void: over[0] += 1)
+	m.start_turn()
+	m.select_letter("A")
+	m.end_match()
+	assert_eq(m.state, LocalMatch.State.MATCH_OVER)
+	assert_true(m.ended_early)
+	assert_eq(m.selected_letter, "")
+	m.advance_time(100.0)
+	assert_eq(m.active_player_count(), 3, "no time outs after the end")
+	m.end_match()
+	assert_eq(over[0], 1, "ending twice emits once")
+
+
+func test_forfeit_after_match_over_changes_nothing() -> void:
+	var m := _new_match()
+	m.end_match()
+	m.forfeit(0)
+	assert_eq(m.state, LocalMatch.State.MATCH_OVER)
+	assert_true(m.has_left(0))
+
+
+func test_target_score_in_snapshot() -> void:
+	var m := LocalMatch.new(["A", "B"] as Array[String], 7)
+	m.start_round()
+	m.end_match()
+	var mirror := LocalMatch.new(["x", "y"] as Array[String])
+	mirror.apply_snapshot(m.to_snapshot())
+	assert_eq(mirror.target_score, 7)
+	assert_true(mirror.ended_early)
+	assert_eq(mirror.state, LocalMatch.State.MATCH_OVER)

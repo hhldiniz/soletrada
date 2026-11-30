@@ -4,6 +4,8 @@ extends Control
 
 @onready var _code_label: Label = %CodeLabel
 @onready var _copy_button: Button = %CopyButton
+@onready var _target_label: Label = %TargetLabel
+@onready var _target_picker: TargetScorePicker = %TargetPicker
 @onready var _players_header: Label = %PlayersHeader
 @onready var _player_list: VBoxContainer = %PlayerList
 @onready var _status_label: Label = %StatusLabel
@@ -22,6 +24,11 @@ func _ready() -> void:
 	OnlineRoom.notice = ""
 	_code_label.text = OnlineRoom.room_code
 	_start_button.visible = OnlineRoom.is_host
+	# Only the host chooses; the others see the choice.
+	_target_picker.visible = OnlineRoom.is_host
+	_target_picker.value = OnlineRoom.target_score
+	_target_picker.value_changed.connect(OnlineRoom.set_target_score)
+	OnlineRoom.settings_changed.connect(_refresh)
 
 	_copy_button.pressed.connect(_on_copy_pressed)
 	_start_button.pressed.connect(OnlineRoom.start_match)
@@ -52,6 +59,10 @@ func _on_players_changed() -> void:
 
 func _refresh() -> void:
 	var players := OnlineRoom.players
+	if OnlineRoom.is_host:
+		_target_label.text = "Pontos para vencer"
+	else:
+		_target_label.text = "Pontos para vencer: %d" % OnlineRoom.target_score
 	_players_header.text = "Jogadores (%d/%d)" % [players.size(), OnlineRoom.MAX_PLAYERS]
 	for row in _player_list.get_children():
 		_player_list.remove_child(row)

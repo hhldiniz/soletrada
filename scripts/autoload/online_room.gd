@@ -12,7 +12,8 @@ signal joined
 signal join_failed(reason: String)
 signal room_closed(reason: String)
 signal match_started
-signal match_ended(reason: String)
+## The host changed the room settings (e.g. target_score).
+signal settings_changed
 ## The match state changed (on every device, including timer updates).
 signal state_changed
 
@@ -20,7 +21,7 @@ const PORT := 47321
 const MAX_PLAYERS := PlayerNames.MAX_PLAYERS
 ## Bump when the messages between devices change, so mismatched versions of
 ## the game don't try to play together.
-const PROTOCOL_VERSION := 1
+const PROTOCOL_VERSION := 2
 const CONNECT_TIMEOUT := 8.0
 ## How often the host sends the timer to the other players.
 const SYNC_INTERVAL := 0.25
@@ -29,7 +30,10 @@ var room_code := ""
 var is_host := false
 ## Players in the room, in joining order: [{ "id": peer id, "name": String }].
 var players: Array[Dictionary] = []
+## Whether a match is being played (false again once it's over).
 var in_match := false
+## Points needed to win, chosen by the host.
+var target_score := LocalMatch.DEFAULT_TARGET_SCORE
 ## The real match on the host; a mirror updated by the host elsewhere.
 var current_match: LocalMatch
 ## A message for the next screen, e.g. why the room was closed.
@@ -120,6 +124,15 @@ func leave_room() -> void:
 	_reset()
 
 
+func set_target_score(points: int) -> void:
+	if not is_host or in_match:
+		return
+	target_score = points
+	for player in _remote_players():
+		_receive_settings.rpc_id(player.id, target_score)
+	settings_changed.emit()
+
+
 func my_player_index() -> int:
 	return _match_peer_ids.find(multiplayer.get_unique_id())
 
@@ -132,11 +145,12 @@ func start_match() -> void:
 	for player in players:
 		names.append(player.name)
 		_match_peer_ids.append(player.id)
-	current_match = LocalMatch.new(names)
+	current_match = LocalMatch.new(names, target_score)
 	# Collect what happens so the other players can replay it (see _receive_match_update).
 	for signal_name in ["turn_ready", "turn_started", "letter_selected", "player_eliminated", "player_left", "round_over"]:
 		current_match.connect(signal_name, _queue_match_event_with_arg.bind(signal_name))
 	current_match.letters_refilled.connect(_queue_match_event.bind("letters_refilled"))
+	current_match.match_over.connect(_queue_match_event.bind("match_over"))
 	in_match = true
 	current_match.start_round()
 	_pending_events.clear()
@@ -151,13 +165,13 @@ func start_next_round() -> void:
 		_send_match_update()
 
 
-## Ends the match for everyone and goes back to the lobby.
-func end_match(reason: String) -> void:
+## Ends the match for everyone before anyone reaches the target score;
+## whoever has the most points wins.
+func end_match_early() -> void:
 	if not is_host or not in_match:
 		return
-	for player in _remote_players():
-		_receive_match_end.rpc_id(player.id, reason)
-	_finish_match(reason)
+	current_match.end_match()
+	_send_match_update()
 
 
 func request_start_turn() -> void:
@@ -193,6 +207,7 @@ func _request_join(player_name: String, protocol_version: int) -> void:
 		_receive_join_rejection.rpc_id(id, reason)
 		return
 	players.append({ "id": id, "name": clean_name })
+	_receive_settings.rpc_id(id, target_score)
 	_receive_join_acceptance.rpc_id(id)
 	_send_players()
 
@@ -230,10 +245,9 @@ func _on_peer_disconnected(id: int) -> void:
 	if player_index >= 0:
 		_match_peer_ids[player_index] = 0
 		current_match.forfeit(player_index)
-	if current_match.remaining_player_count() < 2:
-		end_match("Não há jogadores suficientes para continuar.")
-	else:
-		_send_match_update()
+	if current_match.state != LocalMatch.State.MATCH_OVER and current_match.remaining_player_count() < 2:
+		current_match.end_match()
+	_send_match_update()
 
 
 func _send_players() -> void:
@@ -256,6 +270,8 @@ func _send_match_update() -> void:
 		_receive_match_update.rpc_id(player.id, snapshot, _pending_events)
 	_pending_events.clear()
 	_since_sync = 0.0
+	if current_match.state == LocalMatch.State.MATCH_OVER:
+		in_match = false
 	state_changed.emit()
 
 
@@ -297,6 +313,12 @@ func _receive_join_acceptance() -> void:
 
 
 @rpc("authority", "reliable")
+func _receive_settings(points_to_win: int) -> void:
+	target_score = points_to_win
+	settings_changed.emit()
+
+
+@rpc("authority", "reliable")
 func _receive_players(room_players: Array) -> void:
 	players.assign(room_players)
 	players_changed.emit()
@@ -317,14 +339,11 @@ func _receive_match_update(snapshot: Dictionary, events: Array) -> void:
 		return
 	current_match.apply_snapshot(snapshot)
 	# Replay what happened so screens can react to it like on the host.
+	if current_match.state == LocalMatch.State.MATCH_OVER:
+		in_match = false
 	for event: Array in events:
 		current_match.emit_signal.callv(event)
 	state_changed.emit()
-
-
-@rpc("authority", "reliable")
-func _receive_match_end(reason: String) -> void:
-	_finish_match(reason)
 
 
 func _fail_join(reason: String) -> void:
@@ -332,20 +351,12 @@ func _fail_join(reason: String) -> void:
 	join_failed.emit(reason)
 
 
-func _finish_match(reason: String) -> void:
-	in_match = false
-	current_match = null
-	_match_peer_ids.clear()
-	_pending_events.clear()
-	notice = reason
-	match_ended.emit(reason)
-
-
 func _reset() -> void:
 	_active = false
 	_joining = false
 	is_host = false
 	in_match = false
+	target_score = LocalMatch.DEFAULT_TARGET_SCORE
 	room_code = ""
 	players.clear()
 	current_match = null

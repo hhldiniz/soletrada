@@ -293,6 +293,44 @@ corner_radius_top_right = 28
 corner_radius_bottom_right = 28
 corner_radius_bottom_left = 28
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_selected"]
+content_margin_left = 32.0
+content_margin_top = 20.0
+content_margin_right = 32.0
+content_margin_bottom = 20.0
+bg_color = Color(0.976471, 0.780392, 0.309804, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_row"]
+content_margin_left = 28.0
+content_margin_top = 16.0
+content_margin_right = 28.0
+content_margin_bottom = 16.0
+bg_color = Color(1, 1, 1, 0.08)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_row_winner"]
+content_margin_left = 28.0
+content_margin_top = 16.0
+content_margin_right = 28.0
+content_margin_bottom = 16.0
+bg_color = Color(1, 1, 1, 0.08)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.976471, 0.780392, 0.309804, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
 [resource]
 default_font_size = 32
 Button/colors/font_color = Color(1, 1, 1, 1)
@@ -338,6 +376,10 @@ PlayerChipOut/base_type = &"Label"
 PlayerChipOut/colors/font_color = Color(1, 1, 1, 0.35)
 PlayerChipOut/font_sizes/font_size = 26
 PlayerChipOut/styles/normal = SubResource("StyleBoxFlat_chip_out")
+RankRow/base_type = &"PanelContainer"
+RankRow/styles/panel = SubResource("StyleBoxFlat_rank_row")
+RankRowWinner/base_type = &"PanelContainer"
+RankRowWinner/styles/panel = SubResource("StyleBoxFlat_rank_row_winner")
 SmallButton/base_type = &"Button"
 SmallButton/font_sizes/font_size = 26
 CheckButton/icons/checked = SubResource("DPITexture_toggle_on")
@@ -352,6 +394,11 @@ CardTitleLabel/font_sizes/font_size = 48
 CaptionLabel/base_type = &"Label"
 CaptionLabel/colors/font_color = Color(1, 1, 1, 0.5)
 CaptionLabel/font_sizes/font_size = 22
+ChoiceButton/base_type = &"Button"
+ChoiceButton/colors/font_hover_pressed_color = Color(0.0862745, 0.129412, 0.243137, 1)
+ChoiceButton/colors/font_pressed_color = Color(0.0862745, 0.129412, 0.243137, 1)
+ChoiceButton/styles/hover_pressed = SubResource("StyleBoxFlat_choice_selected")
+ChoiceButton/styles/pressed = SubResource("StyleBoxFlat_choice_selected")
 CodeLabel/base_type = &"Label"
 CodeLabel/colors/font_color = Color(1, 1, 1, 1)
 CodeLabel/constants/outline_size = 0
@@ -388,3 +435,6 @@ TitleLabel/colors/font_shadow_color = Color(0, 0, 0, 0.35)
 TitleLabel/constants/shadow_offset_x = 0
 TitleLabel/constants/shadow_offset_y = 6
 TitleLabel/font_sizes/font_size = 104
+WinnerLabel/base_type = &"Label"
+WinnerLabel/colors/font_color = Color(1, 1, 1, 1)
+WinnerLabel/font_sizes/font_size = 60
