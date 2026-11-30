@@ -36,9 +36,12 @@ godot --path .
   On Android, the system back button also closes the game from this screen.
 - **Settings** (`settings_menu.tscn`): master volume and, on desktop only, fullscreen. Preferences
   are saved to `user://settings.cfg` by the `GameSettings` autoload and applied at startup.
-- **Game** (`game.tscn`): placeholder until gameplay is implemented.
+- **Mode selection** (`mode_select.tscn`): opened by *Jogar*; the player picks **Local** (everyone
+  on the same device) or **On-line** (each player on their own device). Neither mode is implemented
+  yet, so both open the game placeholder.
+- **Game** (`game.tscn`): placeholder until gameplay is implemented; *Voltar* returns to mode selection.
 
-Esc (desktop) and the Android back button return to the main menu from the other screens.
+Esc (desktop) and the Android back button return to the previous screen.
 
 The project targets mobile devices (portrait, 720×1280 base resolution) and uses the
 Mobile renderer.

@@ -21,4 +21,4 @@ func _notification(what: int) -> void:
 
 
 func _go_back() -> void:
-	get_tree().change_scene_to_file(Scenes.MAIN_MENU)
+	get_tree().change_scene_to_file(Scenes.MODE_SELECT)
