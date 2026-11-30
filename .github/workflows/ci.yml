@@ -70,7 +70,7 @@ jobs:
 
       - name: Download Android export templates
         if: steps.cache-templates.outputs.cache-hit != 'true'
-        run: tools/ci/install_android_templates.sh
+        run: tools/ci/install_export_templates.sh android_debug.apk android_release.apk
 
       - name: Install export templates
         run: |
@@ -108,4 +108,42 @@ jobs:
         with:
           name: soletrada-debug-apk
           path: build/android/soletrada-debug.apk
+          retention-days: 14
+
+  web:
+    name: Export Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v6
+        with:
+          path: ~/godot/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: tools/ci/install_godot.sh
+
+      - name: Cache Web export templates
+        id: cache-templates
+        uses: actions/cache@v6
+        with:
+          path: ~/godot/templates
+          key: godot-${{ env.GODOT_VERSION }}-web-templates
+
+      - name: Download Web export templates
+        if: steps.cache-templates.outputs.cache-hit != 'true'
+        run: tools/ci/install_export_templates.sh web_nothreads_release.zip web_nothreads_debug.zip
+
+      - name: Export Web build
+        run: tools/ci/export_web.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: soletrada-web
+          path: build/web
           retention-days: 14

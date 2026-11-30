@@ -3,7 +3,9 @@
 /android/
 
 # Exports
-/build/
+/build/*
+# Keeps Godot from importing exported builds as project files.
+!/build/.gdignore
 /export/
 *.apk
 *.aab

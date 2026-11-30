@@ -171,6 +171,35 @@ export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=<password>
 godot --headless --path . --export-release "Android" build/android/soletrada.apk
 ```
 
+## Web version
+
+The **Web** export preset builds the game for browsers, and the
+[Deploy web](.github/workflows/deploy-web.yml) workflow publishes it to GitHub Pages on every push to
+`main`: **https://hhldiniz.github.io/soletrada/**
+
+- It uses Godot's single-threaded web build, which works on GitHub Pages (no special
+  cross-origin isolation headers needed), and the Compatibility renderer (Godot's default on the web).
+- **Online play isn't available on the web**: it uses ENet (UDP), which browsers can't use. The
+  *On-line* option is shown disabled with an explanation (`Platform.supports_online()`). The quit
+  button is hidden too, since a page can't close its tab.
+- On mobile browsers the on-screen keyboard is enabled for the name fields.
+- On wide windows (desktop browsers, landscape tablets) screens stay in a centered portrait column,
+  instead of stretching sideways (`ScreenLayout` autoload).
+
+To export locally (with the web templates installed):
+
+```sh
+godot --headless --path . --export-release "Web" build/web/index.html
+python3 -m http.server --directory build/web 8000   # then open http://localhost:8000
+```
+
+**One-time setup**: in the repository settings, go to *Settings → Pages → Build and deployment →
+Source* and choose **GitHub Actions**. GitHub Pages for a private repository requires a paid GitHub
+plan, and the published site is public.
+
+Exported builds go to `build/`, which is ignored by git; `build/.gdignore` keeps Godot from importing
+them as project files.
+
 ## Continuous integration
 
 The [CI workflow](.github/workflows/ci.yml) runs on every pull request and on pushes to `main`,
@@ -180,9 +209,12 @@ with two jobs. Both download the official Godot release, verifying its SHA-512 c
 - **Validate Godot project**: imports the project, runs the main scene headlessly and runs the
   unit tests. It fails if Godot reports any error, including GDScript parse or runtime errors.
 - **Export Android APK**: downloads the Android export templates (checksum-verified,
-  `tools/ci/install_android_templates.sh`), exports a debug APK signed with a throwaway debug key,
+  `tools/ci/install_export_templates.sh`), exports a debug APK signed with a throwaway debug key,
   checks its package name, `INTERNET` permission and signature, and uploads it as the
   `soletrada-debug-apk` artifact of the run, ready to install on a phone for testing.
+- **Export Web**: exports the web build (`tools/ci/export_web.sh`) and uploads it as the
+  `soletrada-web` artifact, so a broken web export is caught before merging. Publishing happens in
+  the separate *Deploy web* workflow.
 
 To run the same validation locally:
 
