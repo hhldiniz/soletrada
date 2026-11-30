@@ -1,0 +1,148 @@
+extends "res://tests/test_case.gd"
+
+
+func _new_match(count := 3) -> LocalMatch:
+	var names: Array[String] = []
+	for i in count:
+		names.append(PlayerNames.default_name(i))
+	var local_match := LocalMatch.new(names)
+	local_match.start_round()
+	return local_match
+
+
+## Plays one successful turn with the given letter.
+func _answer(local_match: LocalMatch, letter: String) -> void:
+	local_match.start_turn()
+	local_match.select_letter(letter)
+	local_match.confirm_answer()
+
+
+func _time_out(local_match: LocalMatch) -> void:
+	local_match.start_turn()
+	local_match.advance_time(LocalMatch.TURN_SECONDS)
+
+
+func test_round_starts_ready_with_first_player() -> void:
+	var m := _new_match()
+	assert_eq(m.round_number, 1)
+	assert_eq(m.state, LocalMatch.State.READY)
+	assert_eq(m.current_player, 0)
+	assert_eq(m.scores, [0, 0, 0])
+
+
+func test_alphabet_has_26_letters() -> void:
+	assert_eq(LocalMatch.ALPHABET.length(), 26)
+
+
+func test_letters_only_selectable_while_running() -> void:
+	var m := _new_match()
+	assert_false(m.select_letter("A"), "before the turn starts")
+	m.start_turn()
+	assert_eq(m.state, LocalMatch.State.RUNNING)
+	assert_eq(m.time_left, LocalMatch.TURN_SECONDS)
+	assert_true(m.select_letter("A"))
+	assert_eq(m.selected_letter, "A")
+
+
+func test_selection_can_change_before_confirming() -> void:
+	var m := _new_match()
+	m.start_turn()
+	m.select_letter("A")
+	m.select_letter("B")
+	m.confirm_answer()
+	assert_true(m.is_letter_used("B"))
+	assert_false(m.is_letter_used("A"))
+
+
+func test_invalid_letters_are_rejected() -> void:
+	var m := _new_match()
+	m.start_turn()
+	for letter in ["a", "AB", "1", "", "Ç"]:
+		assert_false(m.select_letter(letter), "letter '%s'" % letter)
+
+
+func test_confirm_requires_a_letter() -> void:
+	var m := _new_match()
+	m.start_turn()
+	assert_false(m.can_confirm())
+	m.confirm_answer()
+	assert_eq(m.state, LocalMatch.State.RUNNING)
+	assert_eq(m.current_player, 0)
+
+
+func test_confirm_locks_letter_and_passes_turn() -> void:
+	var m := _new_match()
+	_answer(m, "M")
+	assert_true(m.is_letter_used("M"))
+	assert_eq(m.current_player, 1)
+	assert_eq(m.state, LocalMatch.State.READY)
+	assert_eq(m.time_left, LocalMatch.TURN_SECONDS)
+	m.start_turn()
+	assert_false(m.select_letter("M"), "used letter")
+
+
+func test_timer_only_runs_during_turn() -> void:
+	var m := _new_match()
+	m.advance_time(100.0)
+	assert_eq(m.state, LocalMatch.State.READY)
+	m.start_turn()
+	m.advance_time(LocalMatch.TURN_SECONDS - 0.1)
+	assert_eq(m.state, LocalMatch.State.RUNNING)
+	assert_true(m.time_left > 0.0)
+
+
+func test_time_out_eliminates_and_skips_player() -> void:
+	var m := _new_match()
+	var eliminated: Array[int] = []
+	m.player_eliminated.connect(func(i: int) -> void: eliminated.append(i))
+	m.start_turn()
+	m.select_letter("A")
+	m.advance_time(LocalMatch.TURN_SECONDS)
+	assert_eq(eliminated, [0])
+	assert_true(m.is_eliminated(0))
+	assert_false(m.is_letter_used("A"), "letter of a failed turn stays available")
+	assert_eq(m.current_player, 1)
+	_answer(m, "B")
+	_answer(m, "C")
+	assert_eq(m.current_player, 1, "player 0 is skipped")
+
+
+func test_last_player_left_wins_round() -> void:
+	var m := _new_match()
+	var winners: Array[int] = []
+	m.round_over.connect(func(i: int) -> void: winners.append(i))
+	_answer(m, "A")  # Player 0 answers.
+	_time_out(m)  # Player 1 is out.
+	_time_out(m)  # Player 2 is out; player 0 wins.
+	assert_eq(winners, [0])
+	assert_eq(m.state, LocalMatch.State.ROUND_OVER)
+	assert_eq(m.scores, [1, 0, 0])
+	m.start_turn()
+	assert_eq(m.state, LocalMatch.State.ROUND_OVER, "no turns after the round ends")
+
+
+func test_letters_refill_when_all_used() -> void:
+	var m := _new_match(2)
+	var refills := [0]
+	m.letters_refilled.connect(func() -> void: refills[0] += 1)
+	for letter in LocalMatch.ALPHABET.left(-1):
+		_answer(m, letter)
+	assert_eq(refills[0], 0)
+	assert_true(m.is_letter_used("A"))
+	_answer(m, "Z")
+	assert_eq(refills[0], 1)
+	for letter in LocalMatch.ALPHABET:
+		assert_false(m.is_letter_used(letter), "letter %s after refill" % letter)
+
+
+func test_next_round_resets_and_rotates_first_player() -> void:
+	var m := _new_match()
+	_answer(m, "A")
+	_time_out(m)
+	_time_out(m)
+	m.start_round()
+	assert_eq(m.round_number, 2)
+	assert_eq(m.current_player, 1)
+	assert_eq(m.active_player_count(), 3)
+	assert_false(m.is_letter_used("A"))
+	assert_eq(m.scores, [1, 0, 0], "scores are kept")

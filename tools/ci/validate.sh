@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Validates the Godot project: imports all assets and runs the main scene
-# headlessly, failing if Godot reports any error (including GDScript
-# parse/runtime errors, which do not change Godot's exit code).
+# Validates the Godot project: imports all assets, runs the main scene
+# headlessly and runs the unit tests in tests/, failing if Godot reports any
+# error (including GDScript parse/runtime errors, which do not change Godot's
+# exit code).
 #
 # Usage: GODOT=/path/to/godot tools/ci/validate.sh
 set -uo pipefail
@@ -33,6 +34,7 @@ run_step() {
 "$GODOT" --headless --version
 run_step import --import
 run_step run-main-scene --quit-after 10
+run_step unit-tests --script res://tests/run_tests.gd
 
 if [[ $status -eq 0 ]]; then
 	echo "Godot project validated successfully."
