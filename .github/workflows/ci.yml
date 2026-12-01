@@ -103,6 +103,8 @@ jobs:
           echo "$badging" | grep -E "^(package|uses-permission|native-code|sdkVersion|targetSdkVersion|launchable-activity)"
           echo "$badging" | grep -q "package: name='io.github.hhldiniz.soletrada'"
           echo "$badging" | grep -q "uses-permission: name='android.permission.INTERNET'"
+          # Online play needs the WebRTC plugin's library in the APK.
+          unzip -l build/android/soletrada-debug.apk | grep "lib/arm64-v8a/libwebrtc_native"
           ls -lh build/android/soletrada-debug.apk
 
       - uses: actions/upload-artifact@v7
