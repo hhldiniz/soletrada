@@ -7,6 +7,7 @@ extends Control
 @onready var _invite_box: Control = %InviteBox
 @onready var _invite_field: LineEdit = %InviteField
 @onready var _copy_invite_button: Button = %CopyInviteButton
+@onready var _share_invite_button: Button = %ShareInviteButton
 @onready var _reply_field: LineEdit = %ReplyField
 @onready var _paste_reply_button: Button = %PasteReplyButton
 @onready var _connect_button: Button = %ConnectButton
@@ -39,6 +40,8 @@ func _ready() -> void:
 
 	_invite_button.pressed.connect(_on_invite_pressed)
 	_copy_invite_button.pressed.connect(_on_copy_invite_pressed)
+	_share_invite_button.pressed.connect(func() -> void:
+		Share.share_text(Share.invite_message(_invite_field.text), "Convite para o Soletrada"))
 	_paste_reply_button.pressed.connect(_on_paste_reply_pressed)
 	_reply_field.text_changed.connect(_on_reply_changed.unbind(1))
 	_reply_field.text_submitted.connect(_on_connect_pressed.unbind(1))
@@ -94,7 +97,7 @@ func _on_invite_ready(code: String) -> void:
 	_invite_button.text = "Gerar outro convite"
 	_connect_button.disabled = true
 	_show_invite_status("")
-	_copy_invite_button.grab_focus()
+	_share_invite_button.grab_focus()
 
 
 func _on_invite_failed(reason: String) -> void:
