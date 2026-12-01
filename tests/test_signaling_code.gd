@@ -35,3 +35,12 @@ func test_rejects_garbage() -> void:
 func test_truncated_code_is_rejected() -> void:
 	var code := SignalingCode.encode(SignalingCode.Kind.INVITE, 2, SDP, CANDIDATES)
 	assert_true(SignalingCode.decode(SignalingCode.Kind.INVITE, code.left(code.length() - 10)).is_empty())
+
+
+func test_code_inside_a_shared_message() -> void:
+	var code := SignalingCode.encode(SignalingCode.Kind.INVITE, 4, SDP, CANDIDATES)
+	var message := Share.invite_message(code)
+	assert_eq(SignalingCode.kind_of(message), SignalingCode.Kind.INVITE)
+	assert_eq(SignalingCode.decode(SignalingCode.Kind.INVITE, message).id, 4)
+	var reply := SignalingCode.encode(SignalingCode.Kind.REPLY, 4, SDP, CANDIDATES)
+	assert_eq(SignalingCode.decode(SignalingCode.Kind.REPLY, Share.reply_message(reply)).sdp, SDP)

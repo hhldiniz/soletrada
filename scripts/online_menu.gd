@@ -11,6 +11,7 @@ extends Control
 @onready var _reply_section: Control = %ReplySection
 @onready var _reply_field: LineEdit = %ReplyField
 @onready var _copy_reply_button: Button = %CopyReplyButton
+@onready var _share_reply_button: Button = %ShareReplyButton
 @onready var _status_label: Label = %StatusLabel
 @onready var _back_button: Button = %BackButton
 
@@ -31,6 +32,8 @@ func _ready() -> void:
 	_paste_invite_button.pressed.connect(_on_paste_invite_pressed)
 	_join_button.pressed.connect(_on_join_pressed)
 	_copy_reply_button.pressed.connect(_on_copy_reply_pressed)
+	_share_reply_button.pressed.connect(func() -> void:
+		Share.share_text(Share.reply_message(_reply_field.text), "Resposta para o Soletrada"))
 	_back_button.pressed.connect(_go_back)
 	OnlineRoom.reply_ready.connect(_on_reply_ready)
 	OnlineRoom.joined.connect(_on_joined)
@@ -111,15 +114,15 @@ func _on_reply_ready(code: String) -> void:
 	_reply_field.text = code
 	_show_status("Mande a resposta para o anfitrião e espere ele conectar você.")
 	_update_controls()
-	_copy_reply_button.grab_focus()
+	_share_reply_button.grab_focus()
 
 
 func _on_copy_reply_pressed() -> void:
 	DisplayServer.clipboard_set(_reply_field.text)
-	_copy_reply_button.text = "Resposta copiada!"
+	_copy_reply_button.text = "Copiada!"
 	get_tree().create_timer(2.0).timeout.connect(func() -> void:
 		if is_instance_valid(_copy_reply_button):
-			_copy_reply_button.text = "Copiar resposta")
+			_copy_reply_button.text = "Copiar")
 
 
 func _on_joined() -> void:

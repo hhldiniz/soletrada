@@ -24,13 +24,15 @@ static func encode(kind: Kind, peer_id: int, sdp: String, candidates: Array) -> 
 
 
 ## Returns { "id", "sdp", "candidates" }, or an empty Dictionary if the text
-## isn't a valid code of that kind. Spaces and line breaks are ignored, since
-## chat apps sometimes add them to long text.
+## doesn't contain a valid code of that kind. The code may come after other
+## text (e.g. a whole shared message pasted at once), and spaces and line
+## breaks are ignored, since chat apps sometimes add them to long text.
 static func decode(kind: Kind, code: String) -> Dictionary:
-	var clean := "".join(code.split(" ", false)).replace("\n", "").replace("\r", "").replace("\t", "")
-	if not clean.begins_with(PREFIXES[kind]):
+	var clean := _without_whitespace(code)
+	var start := clean.find(PREFIXES[kind])
+	if start < 0:
 		return {}
-	var text := clean.trim_prefix(PREFIXES[kind])
+	var text := clean.substr(start + PREFIXES[kind].length())
 	if not _is_base64(text):
 		return {}
 	var bytes := Marshalls.base64_to_raw(text)
@@ -55,11 +57,15 @@ static func decode(kind: Kind, code: String) -> Dictionary:
 ## Which kind of code the text looks like, or -1. Used to explain mistakes,
 ## like pasting an invite where a reply is expected.
 static func kind_of(code: String) -> int:
-	var clean := code.strip_edges()
+	var clean := _without_whitespace(code)
 	for kind: Kind in PREFIXES:
-		if clean.begins_with(PREFIXES[kind]):
+		if clean.contains(PREFIXES[kind]):
 			return kind
 	return -1
+
+
+static func _without_whitespace(text: String) -> String:
+	return "".join(text.split(" ", false)).replace("\n", "").replace("\r", "").replace("\t", "")
 
 
 static func _checksum(bytes: PackedByteArray) -> PackedByteArray:

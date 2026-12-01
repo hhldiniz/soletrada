@@ -114,14 +114,23 @@ implemented in the `OnlineRoom` autoload (`scripts/autoload/online_room.gd`).
 **Connecting** (one invite per friend):
 
 1. The host creates a room and taps *Convidar jogador*: the game makes an **invite code** to send
-   to a friend, e.g. through a chat app (*Copiar*).
+   to a friend with *Compartilhar* (or *Copiar*).
 2. The friend pastes the invite (*Colar*) and taps *Entrar*: the game makes a **reply code** to send
-   back to the host.
+   back to the host, again with *Compartilhar* or *Copiar*.
 3. The host pastes the reply and taps *Conectar*; the friend joins the room.
 
 The codes (`scripts/signaling_code.gd`) carry each side's WebRTC offer/answer and network
 addresses, compressed and base64-encoded, with a prefix (`SLT1C.` invite, `SLT1R.` reply) and a
 checksum, so pasting the wrong code or a cut-off one gets a clear message.
+
+**Sharing** (`scripts/share.gd`): *Compartilhar* sends a short message with instructions (and, for
+invites, the link to the web version) followed by the code. Pasting the whole message into the game
+works, since the code is found inside it.
+
+- In browsers it uses the Web Share API (the share sheet on phones).
+- In the Android app it opens the system share sheet (`Intent.ACTION_SEND` through Godot's
+  `AndroidRuntime` singleton and `JavaClassWrapper`).
+- Elsewhere, or if those aren't available, it opens a WhatsApp link with the message filled in.
 
 There are **no STUN/TURN servers**, so everyone has to be on the **same network** (e.g. the same
 Wi-Fi). Adding a public STUN server to `OnlineRoom.ICE_SERVERS` would allow some connections over
