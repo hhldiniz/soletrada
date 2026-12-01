@@ -107,14 +107,26 @@ go to the Master bus, so the volume setting controls them.
 
 ## Online play
 
-Online play works between devices on the **same local network** (e.g. the same Wi-Fi), with no
-server: the devices connect directly to each other using Godot's ENet networking, on UDP port
-`47321`. It is implemented in the `OnlineRoom` autoload (`scripts/autoload/online_room.gd`).
+Players connect their devices directly with **WebRTC**, with no server. It works the same in the
+browser (web version) and in the app (Android), so both can play in the same room. It is
+implemented in the `OnlineRoom` autoload (`scripts/autoload/online_room.gd`).
 
-- **Room code**: an 8-character code such as `K7Q2-XP9M` that holds the host's local IPv4 address
-  and a checksum, written in Crockford's base32 (no I, L, O or U). Friends connect straight to
-  that address, so no discovery on the network is needed, and typos are caught by the checksum.
-  See `scripts/room_code.gd`.
+**Connecting** (one invite per friend):
+
+1. The host creates a room and taps *Convidar jogador*: the game makes an **invite code** to send
+   to a friend, e.g. through a chat app (*Copiar*).
+2. The friend pastes the invite (*Colar*) and taps *Entrar*: the game makes a **reply code** to send
+   back to the host.
+3. The host pastes the reply and taps *Conectar*; the friend joins the room.
+
+The codes (`scripts/signaling_code.gd`) carry each side's WebRTC offer/answer and network
+addresses, compressed and base64-encoded, with a prefix (`SLT1C.` invite, `SLT1R.` reply) and a
+checksum, so pasting the wrong code or a cut-off one gets a clear message.
+
+There are **no STUN/TURN servers**, so everyone has to be on the **same network** (e.g. the same
+Wi-Fi). Adding a public STUN server to `OnlineRoom.ICE_SERVERS` would allow some connections over
+the internet, through a third-party service.
+
 - **Host-authoritative match**: the host runs the same rules as local play (`LocalMatch`) and
   sends the match state to everyone after each change (and the timer 4 times a second). Other
   players send their actions to the host, which only accepts them from the player whose turn it
@@ -126,13 +138,21 @@ server: the devices connect directly to each other using Godot's ENet networking
 - Joining is refused if the match already started, the room is full (10 players), the name is
   already taken, or the game versions differ (`OnlineRoom.PROTOCOL_VERSION`).
 
-Notes for testing:
+### WebRTC plugin
 
-- On **desktop**, the operating system's firewall may ask to allow the game to accept connections
-  when hosting.
-- To try online play with two windows on one computer, set `OnlineRoom.address_override` to
-  `"127.0.0.1"` before creating the room (e.g. temporarily in `online_room.gd`), then run the
-  project twice (*Debug → Customize Run Instances* in the editor).
+Browsers have WebRTC built in. Android and the desktop editors use the official
+[webrtc-native](https://github.com/godotengine/webrtc-native) plugin (version 1.2.2), in
+`addons/webrtc_native/`. Only the libraries this project needs are included: Android arm64, and
+the Linux, Windows and macOS editors (about 20 MB). On a device without WebRTC, the *On-line* option
+is shown disabled.
+
+When opening the project in the editor for the first time, Godot discovers the plugin while
+importing; if it asks to restart, do so. In CI, `tools/ci/register_extensions.sh` lists the plugin
+in `.godot/extension_list.cfg` beforehand, since loading it in the middle of the first import makes
+headless Godot crash when it quits.
+
+To try online play on one computer, run the project twice (*Debug → Customize Run Instances* in
+the editor) and exchange the codes between the two windows.
 
 The project targets mobile devices (portrait, 720×1280 base resolution) and uses the
 Mobile renderer.
@@ -179,10 +199,11 @@ The **Web** export preset builds the game for browsers, and the
 
 - It uses Godot's single-threaded web build, which works on GitHub Pages (no special
   cross-origin isolation headers needed), and the Compatibility renderer (Godot's default on the web).
-- **Online play isn't available on the web**: it uses ENet (UDP), which browsers can't use. The
-  *On-line* option is shown disabled with an explanation (`Platform.supports_online()`). The quit
-  button is hidden too, since a page can't close its tab.
-- On mobile browsers the on-screen keyboard is enabled for the name fields.
+- **Online play** works in the browser too, and browser players can play with app players (see
+  [Online play](#online-play)). The quit button is hidden, since a page can't close its tab.
+- On mobile browsers the on-screen keyboard is enabled for the name and code fields. *Colar*
+  reads the clipboard through the browser, which may ask for permission (Firefox doesn't allow it;
+  paste into the field instead).
 - On wide windows (desktop browsers, landscape tablets) screens stay in a centered portrait column,
   instead of stretching sideways (`ScreenLayout` autoload).
 

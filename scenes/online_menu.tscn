@@ -29,13 +29,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 48
-theme_override_constants/margin_top = 80
+theme_override_constants/margin_top = 72
 theme_override_constants/margin_right = 48
-theme_override_constants/margin_bottom = 64
+theme_override_constants/margin_bottom = 56
 
 [node name="Content" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 18
 
 [node name="Header" type="Label" parent="Margin/Content"]
 layout_mode = 2
@@ -49,10 +49,6 @@ theme_type_variation = &"SubtitleLabel"
 text = "Todos precisam estar conectados na mesma rede Wi-Fi."
 horizontal_alignment = 1
 autowrap_mode = 3
-
-[node name="Spacer" type="Control" parent="Margin/Content"]
-custom_minimum_size = Vector2(0, 16)
-layout_mode = 2
 
 [node name="NameLabel" type="Label" parent="Margin/Content"]
 layout_mode = 2
@@ -72,26 +68,58 @@ text = "Criar sala"
 [node name="Divider" type="Label" parent="Margin/Content"]
 layout_mode = 2
 theme_type_variation = &"CaptionLabel"
-text = "ou entre na sala de um amigo"
+text = "ou entre na sala de um amigo com o convite que ele mandou"
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="JoinRow" type="HBoxContainer" parent="Margin/Content"]
+[node name="JoinSection" type="VBoxContainer" parent="Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="InviteRow" type="HBoxContainer" parent="Margin/Content/JoinSection"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="CodeField" type="LineEdit" parent="Margin/Content/JoinRow"]
+[node name="InviteField" type="LineEdit" parent="Margin/Content/JoinSection/InviteRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-placeholder_text = "Código da sala"
-alignment = 1
-max_length = 9
+placeholder_text = "Cole aqui o convite"
 clear_button_enabled = true
 
-[node name="JoinButton" type="Button" parent="Margin/Content/JoinRow"]
+[node name="PasteInviteButton" type="Button" parent="Margin/Content/JoinSection/InviteRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Colar"
+
+[node name="JoinButton" type="Button" parent="Margin/Content/JoinSection"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Entrar"
+
+[node name="ReplySection" type="VBoxContainer" parent="Margin/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ReplyLabel" type="Label" parent="Margin/Content/ReplySection"]
+layout_mode = 2
+text = "Envie esta resposta para o anfitrião:"
+autowrap_mode = 3
+
+[node name="ReplyField" type="LineEdit" parent="Margin/Content/ReplySection"]
+unique_name_in_owner = true
+layout_mode = 2
+editable = false
+select_all_on_focus = true
+
+[node name="CopyReplyButton" type="Button" parent="Margin/Content/ReplySection"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Copiar resposta"
 
 [node name="StatusLabel" type="Label" parent="Margin/Content"]
 unique_name_in_owner = true

@@ -30,79 +30,130 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 48
-theme_override_constants/margin_top = 80
+theme_override_constants/margin_top = 48
 theme_override_constants/margin_right = 48
-theme_override_constants/margin_bottom = 64
+theme_override_constants/margin_bottom = 40
 
-[node name="Content" type="VBoxContainer" parent="Margin"]
+[node name="Scroll" type="ScrollContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 20
+follow_focus = true
+horizontal_scroll_mode = 0
 
-[node name="Header" type="Label" parent="Margin/Content"]
+[node name="Content" type="VBoxContainer" parent="Margin/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Header" type="Label" parent="Margin/Scroll/Content"]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
 text = "Sala on-line"
 horizontal_alignment = 1
 
-[node name="CodeCaption" type="Label" parent="Margin/Content"]
-layout_mode = 2
-theme_type_variation = &"CaptionLabel"
-text = "Código da sala"
-horizontal_alignment = 1
-
-[node name="CodeLabel" type="Label" parent="Margin/Content"]
+[node name="InviteSection" type="VBoxContainer" parent="Margin/Scroll/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"CodeLabel"
-text = "XXXX-XXXX"
-horizontal_alignment = 1
+theme_override_constants/separation = 14
 
-[node name="CopyButton" type="Button" parent="Margin/Content"]
+[node name="InviteButton" type="Button" parent="Margin/Scroll/Content/InviteSection"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"SmallButton"
-text = "Copiar código"
+text = "Convidar jogador"
 
-[node name="ShareHint" type="Label" parent="Margin/Content"]
+[node name="InviteBox" type="VBoxContainer" parent="Margin/Scroll/Content/InviteSection"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
-theme_type_variation = &"CaptionLabel"
-text = "Compartilhe o código com amigos na mesma rede Wi-Fi."
-horizontal_alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Step1" type="Label" parent="Margin/Scroll/Content/InviteSection/InviteBox"]
+layout_mode = 2
+text = "1. Mande este convite para um amigo:"
 autowrap_mode = 3
 
-[node name="TargetRow" type="HBoxContainer" parent="Margin/Content"]
+[node name="InviteRow" type="HBoxContainer" parent="Margin/Scroll/Content/InviteSection/InviteBox"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TargetLabel" type="Label" parent="Margin/Content/TargetRow"]
+[node name="InviteField" type="LineEdit" parent="Margin/Scroll/Content/InviteSection/InviteBox/InviteRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+editable = false
+select_all_on_focus = true
+
+[node name="CopyInviteButton" type="Button" parent="Margin/Scroll/Content/InviteSection/InviteBox/InviteRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Copiar"
+
+[node name="Step2" type="Label" parent="Margin/Scroll/Content/InviteSection/InviteBox"]
+layout_mode = 2
+text = "2. Cole aqui a resposta que ele mandar:"
+autowrap_mode = 3
+
+[node name="ReplyRow" type="HBoxContainer" parent="Margin/Scroll/Content/InviteSection/InviteBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ReplyField" type="LineEdit" parent="Margin/Scroll/Content/InviteSection/InviteBox/ReplyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Cole aqui a resposta"
+clear_button_enabled = true
+
+[node name="PasteReplyButton" type="Button" parent="Margin/Scroll/Content/InviteSection/InviteBox/ReplyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Colar"
+
+[node name="ConnectButton" type="Button" parent="Margin/Scroll/Content/InviteSection/InviteBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Conectar"
+
+[node name="InviteStatus" type="Label" parent="Margin/Scroll/Content/InviteSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="TargetRow" type="HBoxContainer" parent="Margin/Scroll/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TargetLabel" type="Label" parent="Margin/Scroll/Content/TargetRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Pontos para vencer"
 
-[node name="TargetPicker" type="HBoxContainer" parent="Margin/Content/TargetRow"]
+[node name="TargetPicker" type="HBoxContainer" parent="Margin/Scroll/Content/TargetRow"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("2_picker")
 
-[node name="PlayersHeader" type="Label" parent="Margin/Content"]
+[node name="PlayersHeader" type="Label" parent="Margin/Scroll/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Jogadores"
 
-[node name="PlayerScroll" type="ScrollContainer" parent="Margin/Content"]
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="PlayerList" type="VBoxContainer" parent="Margin/Content/PlayerScroll"]
+[node name="PlayerList" type="VBoxContainer" parent="Margin/Scroll/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="StatusLabel" type="Label" parent="Margin/Content"]
+[node name="Filler" type="Control" parent="Margin/Scroll/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StatusLabel" type="Label" parent="Margin/Scroll/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
@@ -110,12 +161,12 @@ theme_type_variation = &"SubtitleLabel"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="StartButton" type="Button" parent="Margin/Content"]
+[node name="StartButton" type="Button" parent="Margin/Scroll/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Começar partida"
 
-[node name="LeaveButton" type="Button" parent="Margin/Content"]
+[node name="LeaveButton" type="Button" parent="Margin/Scroll/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Sair da sala"

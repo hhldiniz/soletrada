@@ -15,6 +15,7 @@ cp ~/godot/templates/* "$dest/"
 
 rm -rf build/web
 mkdir -p build/web
+tools/ci/register_extensions.sh
 "$godot" --headless --path . --import
 "$godot" --headless --path . --export-release "Web" build/web/index.html
 

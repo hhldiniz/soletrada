@@ -90,6 +90,7 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
           mkdir -p build/android
+          tools/ci/register_extensions.sh
           ~/godot/godot --headless --path . --import
           ~/godot/godot --headless --path . --export-debug "Android" build/android/soletrada-debug.apk
           test -s build/android/soletrada-debug.apk

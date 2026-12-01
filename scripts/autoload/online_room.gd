@@ -1,13 +1,23 @@
 extends Node
-## Online play on the local network: creating or joining a room, the lobby and
-## keeping a match in sync between devices.
+## Online play: creating or joining a room, the lobby and keeping a match in
+## sync between devices.
 ##
-## Devices connect directly to the host with ENet (no server involved). The
-## host runs the match rules (LocalMatch) and sends the match state to the
+## Devices connect directly to the host with WebRTC (built into browsers; the
+## webrtc-native plugin on Android and desktop), with no server involved. To
+## connect, the host sends each friend an invite code and the friend sends back
+## a reply code (see SignalingCode), e.g. through a chat app.
+##
+## The host runs the match rules (LocalMatch) and sends the match state to the
 ## other players after every change; their actions go to the host, which only
 ## accepts them from the player whose turn it is.
 
 signal players_changed
+## Host: the invite for the next friend is ready to be shared.
+signal invite_ready(code: String)
+## Host: the pending invite didn't work out (reason for the player).
+signal invite_failed(reason: String)
+## Guest: the reply for the host is ready to be shared.
+signal reply_ready(code: String)
 signal joined
 signal join_failed(reason: String)
 signal room_closed(reason: String)
@@ -17,16 +27,26 @@ signal settings_changed
 ## The match state changed (on every device, including timer updates).
 signal state_changed
 
-const PORT := 47321
 const MAX_PLAYERS := PlayerNames.MAX_PLAYERS
 ## Bump when the messages between devices change, so mismatched versions of
 ## the game don't try to play together.
-const PROTOCOL_VERSION := 3
-const CONNECT_TIMEOUT := 8.0
+const PROTOCOL_VERSION := 4
+## No STUN/TURN servers: devices find each other with their local addresses,
+## so everyone has to be on the same network. Adding a public STUN server here
+## (e.g. { "urls": ["stun:stun.l.google.com:19302"] }) would allow some
+## connections over the internet, through a third-party service.
+const ICE_SERVERS: Array[Dictionary] = []
+## Longest wait for a device to list its network addresses before a code is made.
+const GATHERING_TIMEOUT := 5.0
+## A code is also ready once no new address has shown up for this long. Some
+## browsers never report that they finished listing addresses.
+const GATHERING_QUIET_TIME := 1.0
+## Longest wait for a friend to connect after the host pastes their reply.
+const CONNECT_TIMEOUT := 20.0
+const NOT_CONNECTED_MESSAGE := "Não foi possível conectar. Confira se vocês estão na mesma rede Wi-Fi e tente com um novo convite."
 ## How often the host sends the timer to the other players.
 const SYNC_INTERVAL := 0.25
 
-var room_code := ""
 var is_host := false
 ## Players in the room, in joining order: [{ "id": peer id, "name": String }].
 var players: Array[Dictionary] = []
@@ -38,9 +58,6 @@ var target_score := LocalMatch.DEFAULT_TARGET_SCORE
 var current_match: LocalMatch
 ## A message for the next screen, e.g. why the room was closed.
 var notice := ""
-## Address to put in the room code instead of the detected one. For
-## development, e.g. "127.0.0.1" to play with two windows on one computer.
-var address_override := ""
 
 var _active := false
 var _joining := false
@@ -49,6 +66,10 @@ var _my_name := ""
 var _match_peer_ids: Array[int] = []
 var _pending_events: Array = []
 var _since_sync := 0.0
+var _next_peer_id := 2
+## The connection being set up: the host's pending invite or the guest's join.
+## { "id", "connection", "sdp", "candidates", "started", "code", "accepted_at" }
+var _handshake := {}
 
 
 func _ready() -> void:
@@ -59,6 +80,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_handshake()
 	if not in_match or current_match == null:
 		return
 	if is_host:
@@ -76,44 +98,92 @@ func is_in_room() -> bool:
 	return _active and not _joining
 
 
-## Creates a room. Returns ERR_CANT_RESOLVE when not on a local network.
+## Whether this device can play online (WebRTC is available).
+static func is_supported() -> bool:
+	return _new_connection() != null
+
+
+## Creates a room. Returns ERR_UNAVAILABLE if this device can't play online.
 func create_room(player_name: String) -> Error:
 	leave_room()
-	var address := address_override if not address_override.is_empty() else RoomCode.find_local_address()
-	if address.is_empty():
-		return ERR_CANT_RESOLVE
-	var peer := ENetMultiplayerPeer.new()
-	var error := peer.create_server(PORT, MAX_PLAYERS - 1)
+	if not is_supported():
+		return ERR_UNAVAILABLE
+	var peer := WebRTCMultiplayerPeer.new()
+	var error := peer.create_server()
 	if error != OK:
 		return error
 	multiplayer.multiplayer_peer = peer
 	_active = true
 	is_host = true
-	room_code = RoomCode.encode(address)
 	players = [{ "id": 1, "name": _clean_name(player_name) }]
 	players_changed.emit()
 	return OK
 
 
-## Starts joining the room with the given code. The result comes later
-## through joined or join_failed.
-func join_room(player_name: String, code: String) -> Error:
+## Host: prepares an invite for one more friend. The code comes later through
+## invite_ready. A new invite replaces a pending one.
+func create_invite() -> Error:
+	if not is_host or in_match:
+		return ERR_UNAVAILABLE
+	if players.size() >= MAX_PLAYERS:
+		return ERR_OUT_OF_MEMORY
+	_cancel_handshake()
+	var connection := _new_connection()
+	if connection == null:
+		return ERR_UNAVAILABLE
+	var id := _next_peer_id
+	_next_peer_id += 1
+	(multiplayer.multiplayer_peer as WebRTCMultiplayerPeer).add_peer(connection, id)
+	_start_handshake(id, connection)
+	return connection.create_offer()
+
+
+## Host: applies a friend's reply to the pending invite. Returns "" or a
+## message explaining what's wrong with the code.
+func accept_reply(code: String) -> String:
+	if not is_host or _handshake.is_empty() or _handshake.code.is_empty():
+		return "Crie um convite primeiro."
+	if SignalingCode.kind_of(code) == SignalingCode.Kind.INVITE:
+		return "Isso é um convite. Cole aqui a resposta que o seu amigo mandou."
+	var data := SignalingCode.decode(SignalingCode.Kind.REPLY, code)
+	if data.is_empty():
+		return "Resposta inválida. Confira se o seu amigo copiou e você colou o texto inteiro."
+	if data.id != _handshake.id:
+		return "Essa resposta é de outro convite. Peça para o seu amigo usar o convite mais recente."
+	var connection: WebRTCPeerConnection = _handshake.connection
+	connection.set_remote_description("answer", data.sdp)
+	for candidate: Array in data.candidates:
+		connection.add_ice_candidate(candidate[0], candidate[1], candidate[2])
+	_handshake.accepted_at = Time.get_ticks_msec()
+	return ""
+
+
+## Guest: starts joining the room of an invite. Returns "" or a message
+## explaining what's wrong. The reply for the host comes later through
+## reply_ready, and the result through joined or join_failed.
+func join_with_invite(player_name: String, code: String) -> String:
 	leave_room()
-	var address := RoomCode.decode(code)
-	if address.is_empty():
-		return ERR_INVALID_DATA
-	var peer := ENetMultiplayerPeer.new()
-	var error := peer.create_client(address, PORT)
-	if error != OK:
-		return error
+	if SignalingCode.kind_of(code) == SignalingCode.Kind.REPLY:
+		return "Isso é uma resposta. Cole aqui o convite que o anfitrião mandou."
+	var data := SignalingCode.decode(SignalingCode.Kind.INVITE, code)
+	if data.is_empty():
+		return "Convite inválido. Confira se o anfitrião copiou e você colou o texto inteiro."
+	var connection := _new_connection()
+	if connection == null:
+		return "O modo on-line não está disponível neste aparelho."
+	var peer := WebRTCMultiplayerPeer.new()
+	peer.create_client(data.id)
+	peer.add_peer(connection, 1)
 	multiplayer.multiplayer_peer = peer
 	_active = true
 	_joining = true
-	is_host = false
-	room_code = RoomCode.format(code)
 	_my_name = _clean_name(player_name)
-	get_tree().create_timer(CONNECT_TIMEOUT).timeout.connect(_on_connect_timeout.bind(peer))
-	return OK
+	_start_handshake(data.id, connection)
+	connection.set_remote_description("offer", data.sdp)
+	for candidate: Array in data.candidates:
+		connection.add_ice_candidate(candidate[0], candidate[1], candidate[2])
+	_handshake.accepted_at = Time.get_ticks_msec()
+	return ""
 
 
 ## Leaves the room. When the host leaves, the room closes for everyone.
@@ -205,7 +275,13 @@ func _request_join(player_name: String, protocol_version: int) -> void:
 		reason = "Já tem alguém chamado %s na sala. Escolha outro nome." % clean_name
 	if not reason.is_empty():
 		_receive_join_rejection.rpc_id(id, reason)
+		if not _handshake.is_empty() and _handshake.id == id:
+			_handshake = {}
+			invite_failed.emit(reason)
 		return
+	if not _handshake.is_empty() and _handshake.id == id:
+		# The invite worked: the next one starts fresh.
+		_handshake = {}
 	players.append({ "id": id, "name": clean_name })
 	_receive_settings.rpc_id(id, target_score)
 	_receive_join_acceptance.rpc_id(id)
@@ -286,12 +362,7 @@ func _on_connected_to_server() -> void:
 
 
 func _on_connection_failed() -> void:
-	_fail_join("Não foi possível entrar na sala. Confira o código e se vocês estão na mesma rede Wi-Fi.")
-
-
-func _on_connect_timeout(peer: ENetMultiplayerPeer) -> void:
-	if _joining and multiplayer.multiplayer_peer == peer:
-		_on_connection_failed()
+	_fail_join(NOT_CONNECTED_MESSAGE)
 
 
 func _on_server_disconnected() -> void:
@@ -351,13 +422,97 @@ func _fail_join(reason: String) -> void:
 	join_failed.emit(reason)
 
 
+# --- Connection setup ---
+
+static func _new_connection() -> WebRTCPeerConnection:
+	var connection := WebRTCPeerConnection.new()
+	if connection.initialize({ "iceServers": ICE_SERVERS }) != OK:
+		return null
+	return connection
+
+
+func _start_handshake(id: int, connection: WebRTCPeerConnection) -> void:
+	_handshake = {
+		"id": id,
+		"connection": connection,
+		"sdp": "",
+		"candidates": [],
+		"started": Time.get_ticks_msec(),
+		"last_candidate_at": 0,
+		"code": "",
+		"accepted_at": 0,
+	}
+	# Methods of this node, not lambdas: a lambda capturing the connection would
+	# keep it alive forever (the connection holds its signal callbacks), and the
+	# WebRTC plugin then waits for it when the game quits.
+	connection.session_description_created.connect(_on_session_description_created.bind(id))
+	connection.ice_candidate_created.connect(_on_ice_candidate_created.bind(id))
+
+
+func _on_session_description_created(type: String, sdp: String, id: int) -> void:
+	if _handshake.is_empty() or _handshake.id != id:
+		return
+	_handshake.connection.set_local_description(type, sdp)
+	_handshake.sdp = sdp
+
+
+func _on_ice_candidate_created(media: String, index: int, candidate: String, id: int) -> void:
+	if not _handshake.is_empty() and _handshake.id == id:
+		_handshake.candidates.append([media, index, candidate])
+		_handshake.last_candidate_at = Time.get_ticks_msec()
+
+
+## Shares the code once the device has listed its network addresses, and
+## notices connections that fail.
+func _update_handshake() -> void:
+	if _handshake.is_empty():
+		return
+	var connection: WebRTCPeerConnection = _handshake.connection
+	if _handshake.code.is_empty() and not _handshake.sdp.is_empty():
+		var now := Time.get_ticks_msec()
+		var gathered := connection.get_gathering_state() == WebRTCPeerConnection.GATHERING_STATE_COMPLETE
+		var quiet: bool = not _handshake.candidates.is_empty() \
+			and now - _handshake.last_candidate_at > GATHERING_QUIET_TIME * 1000.0
+		var waited: bool = now - _handshake.started > GATHERING_TIMEOUT * 1000.0
+		if gathered or quiet or waited:
+			var kind := SignalingCode.Kind.INVITE if is_host else SignalingCode.Kind.REPLY
+			_handshake.code = SignalingCode.encode(kind, _handshake.id, _handshake.sdp, _handshake.candidates)
+			if is_host:
+				invite_ready.emit(_handshake.code)
+			else:
+				reply_ready.emit(_handshake.code)
+		return
+	var failed := connection.get_connection_state() == WebRTCPeerConnection.STATE_FAILED
+	# The guest waits as long as needed for the host to paste the reply.
+	var timed_out: bool = is_host and _handshake.accepted_at > 0 \
+		and Time.get_ticks_msec() - _handshake.accepted_at > CONNECT_TIMEOUT * 1000.0
+	if failed or timed_out:
+		if is_host:
+			_cancel_handshake()
+			invite_failed.emit(NOT_CONNECTED_MESSAGE)
+		else:
+			_on_connection_failed()
+
+
+func _cancel_handshake() -> void:
+	if _handshake.is_empty():
+		return
+	if is_host:
+		var peer := multiplayer.multiplayer_peer as WebRTCMultiplayerPeer
+		if peer != null and peer.has_peer(_handshake.id):
+			peer.remove_peer(_handshake.id)
+	_handshake.connection.close()
+	_handshake = {}
+
+
 func _reset() -> void:
 	_active = false
 	_joining = false
 	is_host = false
 	in_match = false
 	target_score = LocalMatch.DEFAULT_TARGET_SCORE
-	room_code = ""
+	_next_peer_id = 2
+	_handshake = {}
 	players.clear()
 	current_match = null
 	_match_peer_ids.clear()
