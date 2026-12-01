@@ -28,6 +28,7 @@ godot --path .
 | `assets/`  | Art, fonts, sounds and other resources    |
 | `assets/theme/` | UI theme shared by all screens       |
 | `assets/sounds/` | Sound effects (generated, see below) |
+| `assets/icon/` | Splash screen and Android launcher icons (generated, see below) |
 | `scripts/ui/` | Reusable UI controls (e.g. `LetterWheel`) |
 | `tests/`   | Unit tests (`test_*.gd`)                  |
 | `tools/`   | Development and CI helper scripts         |
@@ -105,6 +106,30 @@ The `Sounds` autoload (`scripts/autoload/sounds.gd`) plays them:
 Online, sounds follow the match events, so every device hears the other players' turns. All sounds
 go to the Master bus, so the volume setting controls them.
 
+## Icon
+
+The icon is the game's letter wheel: a ring of letter tiles (one picked, in gold) and the turn timer
+around a gold disc with an "S". It is drawn with plain shapes (no fonts) by
+`tools/icon/generate_icons.py` (Python standard library only), in the theme's colors:
+
+| File | Used for |
+|------|----------|
+| `icon.svg` | Project icon: window icon, web favicon and Apple touch icon |
+| `assets/icon/splash.png` | Boot splash (`application/boot_splash/image`), also the web loading screen |
+| `assets/icon/android_main_192.png` | Android launcher icon (older launchers) |
+| `assets/icon/android_{foreground,background,monochrome}_432.png` | Android adaptive icon layers; the monochrome one is tinted by the theme on Android 13+ |
+
+The adaptive icon keeps the emblem inside the 72 dp area that launcher masks show, with the letter
+ring on the background layer. To change the icon, edit the script and run:
+
+```sh
+python3 tools/icon/generate_icons.py                              # writes the SVG sources
+godot --headless --path . --script tools/icon/render_icons.gd     # renders the PNGs
+```
+
+`assets/icon/` has a `.gdignore`: those files are only read at export time (Godot packs the boot
+splash itself), so they are not imported as game resources.
+
 ## Online play
 
 Players connect their devices directly with **WebRTC**, with no server. It works the same in the
@@ -179,6 +204,7 @@ The project has an **Android** export preset (`export_presets.cfg`):
 | Permissions | `INTERNET` (needed for online play) |
 | Build | Godot's prebuilt template (no Gradle build) |
 | Excluded files | `tests/*` |
+| Launcher icon | Adaptive icon from `assets/icon/` (see [Icon](#icon)) |
 
 To export, install the Godot 4.7.2 export templates (*Editor → Manage Export Templates*) and set
 the Android SDK and Java paths in *Editor Settings → Export → Android* (JDK 17 and the Android SDK
@@ -213,6 +239,8 @@ The **Web** export preset builds the game for browsers, and the
 - On mobile browsers the on-screen keyboard is enabled for the name and code fields. *Colar*
   reads the clipboard through the browser, which may ask for permission (Firefox doesn't allow it;
   paste into the field instead).
+- While the game downloads, the page shows the splash screen with a progress bar; the tab uses
+  the game icon as its favicon (see [Icon](#icon)).
 - On wide windows (desktop browsers, landscape tablets) screens stay in a centered portrait column,
   instead of stretching sideways (`ScreenLayout` autoload).
 
