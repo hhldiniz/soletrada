@@ -90,6 +90,7 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
           mkdir -p build/android
+          tools/ci/register_extensions.sh
           ~/godot/godot --headless --path . --import
           ~/godot/godot --headless --path . --export-debug "Android" build/android/soletrada-debug.apk
           test -s build/android/soletrada-debug.apk
@@ -102,6 +103,8 @@ jobs:
           echo "$badging" | grep -E "^(package|uses-permission|native-code|sdkVersion|targetSdkVersion|launchable-activity)"
           echo "$badging" | grep -q "package: name='io.github.hhldiniz.soletrada'"
           echo "$badging" | grep -q "uses-permission: name='android.permission.INTERNET'"
+          # Online play needs the WebRTC plugin's library in the APK.
+          unzip -l build/android/soletrada-debug.apk | grep "lib/arm64-v8a/libwebrtc_native"
           ls -lh build/android/soletrada-debug.apk
 
       - uses: actions/upload-artifact@v7

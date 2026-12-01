@@ -32,6 +32,7 @@ run_step() {
 }
 
 "$GODOT" --headless --version
+"$PROJECT_DIR/tools/ci/register_extensions.sh" "$PROJECT_DIR"
 run_step import --import
 run_step run-main-scene --quit-after 10
 run_step unit-tests --script res://tests/run_tests.gd
