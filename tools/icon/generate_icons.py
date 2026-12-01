@@ -19,6 +19,7 @@ Outputs:
     assets/icon/android_foreground.svg          adaptive icon, foreground layer
     assets/icon/android_background.svg          adaptive icon, background layer
     assets/icon/android_monochrome.svg          adaptive icon, themed (Android 13+)
+    assets/logo.tres                            main menu logo (DPITexture, no import)
 """
 
 import math
@@ -131,6 +132,18 @@ def app_icon():
     return svg(512, 512, body)
 
 
+def logo():
+    # The emblem alone (no background tile), for the main menu.
+    size = 432
+    return svg(size, size, emblem(size / 2, size / 2, 1))
+
+
+def dpi_texture(svg_source):
+    """A Godot DPITexture resource holding the SVG, so it needs no import step."""
+    escaped = svg_source.strip().replace("\\", "\\\\").replace('"', '\\"').replace("\n", "")
+    return f'[gd_resource type="DPITexture" format=3]\n\n[resource]\n_source = "{escaped}"\n'
+
+
 def splash():
     # Portrait, like the game; the emblem sits slightly above the middle.
     width, height = 720, 1280
@@ -180,6 +193,7 @@ def main():
         ICON_DIR / "android_foreground.svg": android_foreground(),
         ICON_DIR / "android_background.svg": android_background(),
         ICON_DIR / "android_monochrome.svg": android_monochrome(),
+        ROOT / "assets" / "logo.tres": dpi_texture(logo()),
     }
     for path, content in outputs.items():
         path.write_text(content)

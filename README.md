@@ -35,7 +35,7 @@ godot --path .
 
 ## Screens
 
-- **Main menu** (`main_menu.tscn`): *Jogar*, *Configurações* and *Sair*. The quit button is
+- **Main menu** (`main_menu.tscn`): the logo, then *Jogar*, *Configurações* and *Sair*. The quit button is
   hidden on Web and iOS, where apps shouldn't close themselves (see `Platform.supports_quit()`).
   On Android, the system back button also closes the game from this screen.
 - **Settings** (`settings_menu.tscn`): master volume and, on desktop only, fullscreen. Preferences
@@ -115,6 +115,7 @@ around a gold disc with an "S". It is drawn with plain shapes (no fonts) by
 | File | Used for |
 |------|----------|
 | `icon.svg` | Project icon: window icon, web favicon and Apple touch icon |
+| `assets/logo.tres` | Main menu logo: the emblem without the tile, as an SVG `DPITexture` (sharp at any size, no import) |
 | `assets/icon/splash.png` | Boot splash (`application/boot_splash/image`), also the web loading screen |
 | `assets/icon/android_main_192.png` | Android launcher icon (older launchers) |
 | `assets/icon/android_{foreground,background,monochrome}_432.png` | Android adaptive icon layers; the monochrome one is tinted by the theme on Android 13+ |
