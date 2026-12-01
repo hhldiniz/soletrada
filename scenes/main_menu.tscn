@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
+[ext_resource type="DPITexture" path="res://assets/logo.tres" id="2_logo"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -34,6 +35,14 @@ custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 theme_override_constants/separation = 24
 
+[node name="Logo" type="TextureRect" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 240)
+layout_mode = 2
+texture = ExtResource("2_logo")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="Title" type="Label" parent="Center/Content"]
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
@@ -47,7 +56,7 @@ text = "Adedonha com os amigos"
 horizontal_alignment = 1
 
 [node name="Spacer" type="Control" parent="Center/Content"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 
 [node name="PlayButton" type="Button" parent="Center/Content"]
