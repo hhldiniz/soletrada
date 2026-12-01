@@ -5,6 +5,8 @@ extends Control
 @onready var _settings_button: Button = %SettingsButton
 @onready var _quit_button: Button = %QuitButton
 @onready var _version_label: Label = %VersionLabel
+@onready var _logo: TextureRect = %Logo
+@onready var _content: Control = $Center/Content
 
 
 func _ready() -> void:
@@ -16,6 +18,19 @@ func _ready() -> void:
 	_quit_button.pressed.connect(_on_quit_pressed)
 
 	_play_button.grab_focus()
+
+	# The loading screen hands over to the menu only once per launch.
+	if not GameSession.intro_played:
+		GameSession.intro_played = true
+		_play_intro()
+
+
+func _play_intro() -> void:
+	var faded: Array[CanvasItem] = [_version_label]
+	for child in _content.get_children():
+		if child != _logo:
+			faded.append(child)
+	IntroTransition.play(self, _logo, faded, OS.has_feature("web"))
 
 
 func _notification(what: int) -> void:
