@@ -35,7 +35,9 @@ godot --path .
 
 ## Screens
 
-- **Main menu** (`main_menu.tscn`): the logo, then *Jogar*, *Configurações* and *Sair*. The quit button is
+- **Main menu** (`main_menu.tscn`): the logo, then *Jogar*, *Configurações* and *Sair*. When the
+  game starts, it takes over from the loading screen (`IntroTransition`): its first frame matches
+  the splash, then the web loading bar fades out, the logo flies to its place and the menu fades in. The quit button is
   hidden on Web and iOS, where apps shouldn't close themselves (see `Platform.supports_quit()`).
   On Android, the system back button also closes the game from this screen.
 - **Settings** (`settings_menu.tscn`): master volume and, on desktop only, fullscreen. Preferences
@@ -241,7 +243,9 @@ The **Web** export preset builds the game for browsers, and the
   reads the clipboard through the browser, which may ask for permission (Firefox doesn't allow it;
   paste into the field instead).
 - While the game downloads, the page shows the splash screen with a progress bar; the tab uses
-  the game icon as its favicon (see [Icon](#icon)).
+  the game icon as its favicon (see [Icon](#icon)). The bar is styled and placed in the Web preset's
+  head include so that the game can draw the same bar in its first frame and fade it out; if the
+  splash or the bar change, update the constants in `scripts/ui/intro_transition.gd` too.
 - On wide windows (desktop browsers, landscape tablets) screens stay in a centered portrait column,
   instead of stretching sideways (`ScreenLayout` autoload).
 

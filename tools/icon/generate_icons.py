@@ -146,6 +146,7 @@ def dpi_texture(svg_source):
 
 def splash():
     # Portrait, like the game; the emblem sits slightly above the middle.
+    # IntroTransition (scripts/ui/intro_transition.gd) relies on this layout.
     width, height = 720, 1280
     body = f'  <rect width="{width}" height="{height}" fill="{NAVY}"/>\n'
     body += emblem(width / 2, height * 0.45, 0.9)

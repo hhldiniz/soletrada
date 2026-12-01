@@ -11,6 +11,8 @@ var target_score := LocalMatch.DEFAULT_TARGET_SCORE
 ## Outcome of the last match, for the final results screen:
 ## { "players": Array[String], "scores": Array[int], "target_score": int, "ended_early": bool }
 var final_results := {}
+## Whether the main menu already played the loading screen transition.
+var intro_played := false
 
 
 func start_local(player_names: Array[String], points_to_win: int) -> void:
